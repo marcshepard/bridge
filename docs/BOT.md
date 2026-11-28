@@ -1,8 +1,8 @@
 # Bots
 
-Goals for robot players: bots that bid and play a seat, and give feedback on a person's bidding and
-play. This file starts with the goals. Architecture, design and the staged plan get added below as
-they're agreed. Nothing here is built yet beyond what "Where we start from" describes.
+Robot players: bots that bid and play a seat, and give feedback on a person's bidding and play.
+This file has the goals, what's decided, how the bots work, and how they're measured. The bots bid
+with EPBot (Edward Piwowar's bidding engine) and play the cards by sampling with double dummy.
 
 ## Why
 
@@ -28,7 +28,7 @@ Two reasons to have a bot at the table:
 ### Playing
 
 - **Bots bid and play their seat on their own** in an online game, the same game and the same
-  screens as four people. Nobody bids or plays for them (today the owner's device bids for a bot).
+  screens as four people.
 - **They never hold the table up.** A bot acts within a couple of seconds, a short pause so people
   can follow it, and keeps acting when the owner's device is asleep or gone.
 - **They play fair.** A bot uses only what its seat would know at a real table: its own hand, the
@@ -37,8 +37,8 @@ Two reasons to have a bot at the table:
 - **Advanced, and approaching expert over time.** Club-player standard is the floor: a bidding system
   a club player would recognise, and card play that draws trumps, sets up long suits, finesses,
   gives count and attitude, and doesn't revoke or make obviously silly plays. The aim beyond that
-  is advanced standard in bidding, declarer play and defence, then step by step towards expert,
-  each step measured by the evaluation harness ([HARNESS.md](HARNESS.md)). Not world-class.
+  is advanced standard in bidding, declarer play and defence, each step measured (see "Measuring
+  the bots"). Not world-class.
 - **A partner you can trust.** A bot partner bids a known, stated system so that a person can bid
   with it. Its calls mean what the system says they mean, every time.
 - **Claims.** Bots accept a claim that's right and refuse one that isn't, and can claim themselves
@@ -46,34 +46,28 @@ Two reasons to have a bot at the table:
 
 ### Bidding system
 
-- **Standard American Yellow Card (SAYC) first.** It's what most club players learn, and it's
-  written down in one short booklet, so the bots' calls can be checked against it.
-- **SAYC's own choices are settings.** The yellow card has thresholds and optional conventions
-  (the full list gets settled in the design). For example: the 1NT opening range, light openings
-  in third and fourth seat, which Blackwood (plain or Roman Key Card, 1430 or 3014), Gerber, Jacoby
-  2NT, splinters, inverted minors, Drury, Michaels and the unusual 2NT, how high negative doubles
-  go, new minor forcing, fourth suit forcing. Each has a default, so nobody has to fill anything in
-  to start.
-- **Built to grow.** 2/1 game forcing comes later as another system on the same foundations: the
-  shared parts (notrump structures, slam conventions, competitive bidding) written once, the parts
-  that differ swapped. Adding a system or a convention shouldn't mean rewriting the others.
+- **Standard American Yellow Card (SAYC), or 2/1 game forcing,** as EPBot plays them. SAYC is
+  what most club players learn, and the default.
+- **The common choices are settings:** the 1NT range, Gambling 3NT, Roman Key Card 0314 or 1430,
+  Bergen raises, splinters, inverted minors, Drury, Michaels, the defence to their 1NT and so on.
+  Each defaults to EPBot's own card for the system, so nobody has to fill anything in to start.
+  Everything else EPBot plays is listed on the settings page, so nothing is hidden.
 - **Your settings live on your device** (browser storage, through `ProfileStore`), since there are
   no accounts. When a game starts, the settings that apply go with the game, so a bot uses the same
   card wherever it does its thinking, and a review afterwards judges your calls by the card you
-  played. A bot partner plays its person's card; bots on the other side play the defaults (or the
-  owner's card; to settle in the design).
+  played. A bot partner plays its person's card; bots with nobody on their side play SAYC as it
+  comes.
 
 ### Feedback (for learning)
 
-- **On bidding:** after (or, if you ask, during) the auction: what the bot would have bid in your
-  seat and why, and what each call in the auction meant ("2♣: Stayman, asking for a 4-card major").
+- **On bidding:** after (or, if you ask, during) the auction: what each call meant ("2♣:
+  Stayman"), what each hand had shown, and for your calls what the bot would have bid instead.
 - **On play:** the opening lead and the cards that cost tricks, measured against double dummy
   ("This card cost a trick: the ♠Q finesse was on"), with the best card instead. Picking out the
   few that matter, not every card.
-- **On the result:** ties into what's there now (score, matchpoints, the field, par): "Most of the
-  field bid 4♠ and made 10 tricks; you stopped in 2♠."
+- **On the result:** ties into what's there now (score, matchpoints, the field, par).
 - **Explained for a learner.** Plain words, short, a bridge player's vocabulary, the same voice as
-  the in-app help. Every comment says why, the way every score shows its arithmetic.
+  the in-app help.
 - **Your choice when and how much.** A setting, one of four:
 
   | Setting | What you get |
@@ -83,13 +77,11 @@ Two reasons to have a bot at the table:
   | As you go | The review, plus a comment straight after a call or card that the bot would have made differently |
   | As you go, with take-backs | The same, and you can take that call or card back and try again |
 
-  The first version builds the first two. "As you go" and take-backs come later, but the design
-  leaves room for them from the start. Take-backs only make sense when nobody else at the table is
-  a person, so they're offered only in a game with bots in the other three seats.
-- **Private.** Feedback for a player goes only to that player, and nobody else sees it. Each
-  person picks their own setting.
-- **Reviewable later.** Feedback stays with the board, so you can look back at it from the tally
-  (with "Reviewing the play" in the backlog).
+  The first two are built. "As you go" and take-backs come later, but the design leaves room for
+  them. Take-backs only make sense when nobody else at the table is a person, so they're offered
+  only in a game with bots in the other three seats.
+- **Private.** Feedback for a player goes only to that player, and nobody else sees it.
+- **Reviewable later.** Feedback stays with the board, so you can look back at it from the tally.
 
 ### Fitting into the app
 
@@ -97,177 +89,152 @@ Two reasons to have a bot at the table:
   result screens, the tally and the help all work the same with bots in the seats.
 - **Adding a bot** is a choice in the lobby (the owner fills empty places with bots), and starting
   a practice game alone is one step from Home.
-- **Online games only.** A bot can't hold real cards, so real-cards games have no bots (except the
-  demo, where they do nothing, as now).
-- **A person can take a bot's seat** mid-game, and a bot can take over a seat whose player has gone
-  (the owner's choice), so a game survives someone leaving.
-- **The layers stay as they are:** bidding and play logic in `core/` (pure, testable, no I/O),
-  usable by the frontend and the backend; screens get bot behaviour through `services.ts`.
+- **Online games only.** A bot can't hold real cards, so real-cards games have no bots.
+- **A person can take a bot's seat** mid-game, so a game survives someone leaving.
+- **The layers stay as they are:** bidding and play logic behind interfaces in `core/` (pure,
+  testable, no I/O); screens get bot behaviour through `services.ts`.
 - **Every bot call and card is checked** by the backend with `core/`, like a person's.
 
 ### Quality and cost
 
-- **Testable.** The same deal and state give the same bot decision (a seeded random), so tests can
-  pin known hands to known calls and cards. A set of reference deals checks the bots don't get
-  worse.
-- **Explainable.** Every bot decision can say why, in words. That's what the feedback is built on.
-- **Works on every device:** phones especially, so anything heavy (double dummy, simulations)
-  must be fast enough there or run somewhere else.
+- **Testable and repeatable.** The same deal and state give the same bot decision, so tests can pin
+  known hands to known calls and cards, and the review gives the bot's answer at the table.
+- **Explainable.** Every bot call has its meaning and what it showed; every card its reason.
+- **Works on every device:** phones especially, so anything heavy must be fast enough there.
 - **Free to run.** It stays within Cloudflare's free plan, which limits CPU time per request (about
-  10 ms), so the backend can't do heavy thinking per request. Any paid service (an AI model, a
-  hosted bridge engine) is an explicit decision, not a default.
+  10 ms), so the backend can't do heavy thinking per request. The bots think on the devices.
 
 ## Not goals (for now)
 
-- World-class bots. Expert standard is the long-term aim, approached in measured steps (see
-  "Advanced, and approaching expert over time"), not a promise.
-- Systems other than SAYC to start with (2/1 next; the design allows for it).
-- Hiding the hands from someone reading the game's data with developer tools. The boards are
-  replays of published deals, and the screens already show each player only what they should see.
-- Alerts and convention cards for people (in the backlog); bots explain their calls through
-  feedback instead.
+- World-class bots.
+- Systems other than SAYC and 2/1 as EPBot plays them, or conventions it doesn't play.
+- Hiding the hands from someone reading the game's data with developer tools.
+- Alerts and convention cards for people (in the backlog); the bidding review explains calls.
 - Bots in real-cards games.
 - Rating or ranking players.
 
-## Where we start from
-
-- `core/bot.ts` plays cards with a few textbook rules (second hand low, third hand high, ruff low,
-  standard opening leads, else random). It looks at dummy's hand, which is fair, and at nothing else
-  hidden.
-- Bots exist as players (`is_bot`, migration 0006), from the demo game and dev test players.
-- Bots don't bid: the owner's device bids for them ("Bid for North"). The owner's device also plays
-  their cards, after a 2-second pause, and they accept every claim.
-- Double dummy comes only from the game file when the source has it (the TCG page and BridgeComposer
-  PBNs do); computing it in the browser (DDS in WebAssembly) is an idea in the backlog.
-
 ## Decided
 
-- **System:** SAYC first, with its thresholds and optional conventions as settings, built so 2/1 can
-  be added (see "Bidding system").
+- **Bidding: EPBot** (Edward Piwowar's engine, from his Bridge Bot Analyzer), in the browser as
+  WebAssembly. It replaced our own hand-written SAYC rules on 28 November 2026; see "Bidding" for
+  why and how. Edward has given permission to redistribute it ("no restrictions regarding the
+  redistribution of BBA and its components", 28 November 2026). The app credits him in the help.
+- **Card play:** double-dummy sampling over what each seat knows (stage 4 below).
 - **Settings** are kept on the device in browser storage, and travel with the game once it starts.
 - **Feedback:** review after the board by default; no review as an option. "As you go" and
-  take-backs later, with room left for them (see "Feedback").
-- **Hidden hands** don't need to come first. Bots keep to what their seat would know as a rule of
-  their own; the backlog item is now a low-priority "make the hands less visible in the data".
+  take-backs later.
+- **Where bots think:** on the owner's device (free). EPBot is quick; card play is the heavy part.
+- **No AI models** choose calls or cards.
 
-- **How bots think:** hand-written rules for bidding (they follow the system and explain
-  themselves), with double-dummy simulation for the hard calls; double-dummy sampling over what
-  each seat knows for card play. AI models aren't used to choose calls or cards; at most, later, to
-  word a review from facts the rules and the solver supply.
-- **Where bots think:** on the devices first (free), with the solver behind one interface so a
-  paid backend service can be added when a slow device gets in the way. See "Prototype 1".
+## Bidding: EPBot
 
-## Prototype 1: double dummy in the browser (done)
+### Why EPBot
 
-DDS 3.1.1 compiled to WebAssembly (324 KB), single-threaded copies in Web Workers. Code, steps and
-the full results are in [prototypes/dds/](../prototypes/dds/README.md).
+Our own engine (about 6,000 lines of SAYC rules with simulation for hard calls, November 2026)
+stopped improving: the last three rounds of fixes moved the harness's main measure by 0.01 IMPs a
+board, and about two-thirds of Marc's practice boards still had a call he disagreed with. Measured
+against EPBot on 28 November 2026:
 
-- Its answers match the double dummy stored in the demo game on every real board.
-- The opening lead (the costliest card of a hand), 100 sample deals: 0.6 s on Marc's PC with 4
-  copies, about 5 s on an iPad (7th generation, 2019), where more copies barely help.
-- 200 full tables (every seat in every strain) for a bidding decision: 4.7 s on the PC with 4
-  copies, 26 s on the iPad. Too slow: a bidding decision should solve only the contracts it's
-  comparing (estimated at about a tenth of that; not yet measured).
-- Devices differ about tenfold, so bots should think on the fastest device at the table, and slow
-  devices may need fewer samples or the backend.
+| Measure | Our engine | EPBot |
+|---|---|---|
+| Uncontested, `quick` (the set we tuned on), IMPs lost a board against the ideal | 2.58 | 2.34 |
+| Uncontested, `holdout` (fresh deals) | 3.16 | 2.65 |
+| Head-to-head on 3,000 deals, both sides bidding, IMPs a board for our engine | −1.35 (rules), −1.98 (with simulation, as the app played) | |
+| The same, played out by our card-play bots instead of double dummy | −1.26, −1.97 | |
+| Marc's 14 reported bids: EPBot made Marc's call | | 8 (our engine's: 3) |
 
-## Architecture
+Most of the gap was in competitive auctions (−1.93 a board against −0.50 uncontested), and our
+tuning had fitted the quick set (0.6 IMPs a board worse on fresh deals). Ben, the other strong
+free engine, was ruled out: it plays 2/1 (not SAYC), needs a server, and is GPL.
+
+### How it's wired
 
 ```
-core/bidding/      pure, no I/O, used by the devices (to bid for bots, and for reviews) and tests
-  evaluate.ts      hand facts: HCP, shape, length and shortness points, suit quality, stoppers
-  system.ts        the system's settings (SAYC defaults), with words for the settings page
-  knowledge.ts     what each call has shown: HCP and suit-length ranges per seat
-  sayc/*.ts        the rules: for each kind of position, the calls in priority order, each with
-                   its meaning, what it shows, and a test on the hand
-  bidder.ts        walks the auction: each call's meaning, and the bot's call with its reason
+frontend/epbot/                  EPBotNET.dll (Edward's, as published) and Interop.cs, our interface
+frontend/scripts/epbot/build.sh  .NET 10 publish for browser-wasm → public/epbot/_framework (committed)
+frontend/src/epbot/engine.ts     the TypeScript side: loads the runtime, typed calls, EPBot's answers in our terms
+frontend/src/epbot/node.ts       the same in Node, from the files on disk (tests, the harness)
+frontend/src/core/bidding/
+  engine.ts                      BiddingEngine, the interface everything else uses; botAuction
+  system.ts                      the settings, their words, and epbotCard (settings → EPBot's conventions)
+  model.ts                       Shown: what a call shows (points range, suit lengths)
 ```
 
-- **One table of rules does both jobs.** For each position the rules list the possible calls in
-  order, each with what it means. The bot makes the first call whose test its hand passes; the
-  meaning of anyone's call is the meaning of the rule that makes it. So the bot's own calls, its
-  understanding of other calls, and the review's explanations can't drift apart.
-- **What each call has shown** builds up through the auction (HCP range, suit lengths, forcing or
-  not), and the rules for later calls use it ("partner has shown 6–10 with 3+ spades").
-- **Every call carries its reason,** in a learner's words, and whether it was a **hard call**:
-  the rules don't settle it, so the bot chose by a rule of thumb between named candidates. Hard
-  calls are what double-dummy simulation will decide in stage 3.
-- **No rule fits:** the bot falls back to a natural call or Pass, and says so in its reason ("No
-  rule for this yet"), so gaps show up in reviews and reports rather than hiding.
-- **Fair:** the bidder sees its own hand, the auction, the vulnerability and the settings, and
-  nothing else.
-- **Where it runs:** on the owner's device, which already plays the bots' cards; the backend checks
-  every call with `core/auction.ts`, as for a person's.
+- **One call into EPBot,** `Interop.Run(op, json)`: `bid` (the bot's call for a seat), `read`
+  (each call as a seat reads it, and what each hand has shown), `review` (each call as made, what
+  had been shown before it, and what the bot would have bid there), `conventions` (what it knows
+  and plays as the system comes).
+- **On the page's thread, synchronously.** A call takes about 1 ms on Marc's PC (2–3 ms in the
+  browser), so there's no worker; only loading is asynchronous (`biddingEngine()` in
+  `services.ts`, `useBiddingEngine()` for screens). The runtime is about 2.2 MB compressed,
+  downloaded the first time a screen needs it.
+- **A new EPBot player per request,** with the auction replayed. A reused player keeps state from
+  its last hand and changed some calls, so new players keep every answer repeatable: at the table,
+  in the hints and in the review. EPBot's player has a finalizer (for card-play helpers bidding
+  never starts); single-threaded WebAssembly runs finalizers only when idle, so they piled up and
+  ran out of memory after about 7,000 calls. `GC.SuppressFinalize` frees each at once.
+- **What a call shows** comes from EPBot's public information for each seat: total points
+  (feature 402–403) and the minimum and maximum length in each suit. Points include distribution,
+  so they're `Shown.strength` of kind "length"; HCP are left open. The card play deals the hidden
+  hands to fit these (stage 4), and the review writes them out ("15–17 points · 2–5 ♠").
+- **Settings → EPBot:** `epbotCard` sends the system (EPBot's 1 for SAYC, 0 for 2/1) and only the
+  conventions that differ from that system's defaults; a choice turns its option's convention on
+  and the others off.
+- **Rebuilding** (a new EPBot version, or a change to `Interop.cs`): copy the new `EPBotNET.dll`
+  from `Native-libraries/wasm` in [EdwardPiwowar/BBA](https://github.com/EdwardPiwowar/BBA) into
+  `frontend/epbot/`, then `bash scripts/epbot/build.sh` in `frontend/` (needs the .NET 10 SDK).
+  `.gitattributes` keeps `public/epbot/` byte for byte (the runtime checks file hashes). Then run
+  the EPBot tests (`npx vitest run src/epbot`) and the harness, and set new baselines if the calls
+  changed. Convention numbers can change between EPBot versions; we use names.
+
+### Limits
+
+- **Its words are short:** "NT style", "5+ ♠", "Stayman", and "calculated bid" for its judgment
+  calls. The review adds what each call showed. A bid the engine gives no words to reads as what
+  it showed, or "Natural."
+- **We can't change its bidding.** A call we think wrong can go to Edward (GitHub issues on his
+  repository, or email); we don't patch it.
+- **Its SAYC isn't the yellow card exactly:** it plays extras by default (Bergen raises, splinters,
+  inverted minors, Lebensohl, Multi-Landy, Namyats, Smolen and more). The settings page lists them.
+
+## Double dummy in the browser
+
+DDS 3.1.1 compiled to WebAssembly (324 KB), single-threaded copies in Web Workers
+(`frontend/src/dds/`; rebuilding: its README). Its answers match the double dummy stored in the
+demo game on every real board. Timings from the first prototype: the opening lead (the costliest
+card of a hand), 100 sample deals, 0.6 s on Marc's PC with 4 copies, about 5 s on an iPad (7th
+generation, 2019), where more copies barely help. Devices differ about tenfold.
 
 ## Stages
 
-1. **Bidding bot, bidding review and bidding practice** (done; details below).
-2. **Your SAYC settings** (done): editable on the Bidding system page, kept
-   on the device, sent with each game you start or join and fixed there; each side bids by its own
-   card (a bot partner by its person's, bots on their own by SAYC as it comes). Choices the rules
-   don't act on yet (splinters, inverted minors, new minor forcing, fourth suit forcing, Roman Key
-   Card) are shown but can't be changed.
-3. **Double dummy in the app** (done): DDS 3.1.1 in WebAssembly
-   (`frontend/src/dds/`, our own entry points for a full table or one contract), in a pool of up to
-   4 Web Workers started when first needed, behind `DoubleDummySolver` in `core/`.
-   - **Scoring without double dummy in the file** (Common Game pages): in bidding practice the owner's
-     device solves the contract and saves the result, as an owner enters one with real cards.
-   - **Simulation for hard calls** (`core/bidding/simulate.ts`): deal hands that fit what the auction
-     has shown for the other three seats (HCP, points with a fit or length, suit lengths and shape), solve each candidate's
-     contract on each deal, and score the candidates against each other in IMPs; the best wins. If
-     too few deals fit, the sampler gives the auction evidence some leeway. The rule of thumb stands
-     on a tie or when fewer than 16 deals still fit. Seeded from the hand and the auction, so the
-     review runs it again and gets the bot's answer; the review shows each candidate's IMPs.
-   - **How the bots simulate** (`BOT_SIMULATION` in `bidder.ts`, the same at the table, in the hints
-     and in the review): in IMPs; with judgment (late competitive calls the rules don't flag: the
-     balancing seat, or over their bid at the three level or higher once both sides have bid, with
-     candidates pass, double, or our suits at the cheapest level); and with the rest of the auction
-     bid out by the rules on each sampled deal. Measured on the harness's weak-opening sets
-     (HARNESS.md, stage 2): +0.2 to +0.5 IMPs a board against the opponents' preempts; treating each
-     candidate as the last call instead lost. A judgment call takes about 0.6 s in the browser on a
-     desktop with the four-worker pool (1.6 s at worst), likely 1.5–2 s on a phone.
-   - `npm run bidding-report -- --simulate` runs the bots with simulation, and scores boards whose
-     file has no double dummy.
-   - `npm run bidding-report -- --continue-auction` tries following each candidate with ordinary
-     bot calls before scoring the contract for that sampled deal. Use it to compare the two methods.
-   Gaps in the bidding (conventions not used yet, judgment calls, sharper simulation) are listed in
-   the backlog, to take on as feedback comes in.
-4. **Card play by sampling** (done; details below), replacing the simple rules
+1. **Bidding bot, bidding review and bidding practice** (done): first with our own SAYC rules,
+   since 28 November 2026 with EPBot.
+2. **Your settings** (done): editable on the Bidding system page, kept on the device, sent with
+   each game you start or join and fixed there; each side bids by its own card.
+3. **Double dummy in the app** (done): DDS in a pool of up to 4 Web Workers, behind
+   `DoubleDummySolver` in `core/`. In bidding practice the owner's device solves the contract and
+   saves the result when the game file has no double dummy (Common Game pages).
+4. **Card play by sampling** (done; details below), replacing the simple rules in `core/bot.ts`
    (kept for devices without double dummy).
 5. **Play review** after the board (built, being tested by hand; details below), then feedback as
    you go and take-backs.
 6. **Bots on the fastest device,** with a backend fallback; bots in games with people ("Add a bot"
-   in the lobby).
+   in the lobby, done).
 
-### Stage 1
+### Bidding (stages 1–2)
 
-- **The SAYC bidder** in `core/bidding/` (above), with SAYC's usual choices as fixed defaults:
-  openings, responses, opener's and responder's rebids, 1NT and 2NT structures (Stayman, Jacoby
-  transfers), the strong 2♣, weak twos and preempts, Blackwood and Gerber, and simple competition
-  (overcalls, takeout doubles, negative doubles, Michaels, the unusual 2NT). Beyond that, a
-  general "place the contract" rule from the partnership's known values and fits, then the
-  fallback.
-- **Bots bid by themselves** in any game played on the devices: the owner's device makes their
-  calls after a short pause. The owner no longer bids for them, and their hands aren't shown.
-- **Practice with bots** on Home: pick the built-in game or upload one, then **Bidding only**,
-  and whether you bid South or watch the bots bid all four seats. No lobby: you're South with a
-  bot partner, straight to the first board. A bidding-only board goes from the auction to its
-  review, scored with the game file's double dummy (unscored, showing just the contract, when the
-  file has none, as with Common Game pages until stage 3).
-- **The bidding review:** the summary (contract, result, how it compares), all four hands, and the
-  auction; tapping a call shows what it means, why it was chosen, what the auction had shown so
-  far, and for your calls what the bot would have bid instead. Hard calls are marked with their
-  candidates. Reached from a bidding-only board straight away, and from the result screen of any
-  board bid on the devices. Explanations are worked out again when the review opens (the rules are
-  repeatable), so improving the rules improves old reviews too.
-- **The bidding system page:** the SAYC defaults the bots use, read-only for now (editable in
-  stage 2), from the avatar menu, the practice screen and the review.
-- **The bidding report** (development): `npm run bidding-report` in `frontend/` runs the bidder
-  over every board of a game file and writes each auction with its reasons, and every hard call,
-  for skimming and for catching changes that make the bidding worse.
-- **Kept on the backend:** a board's auction stays in the snapshot once its result is in (it used
-  to be dropped), so reviews work after a reload. Practice games are a new game type, "bidding
-  only", created with three bots already seated.
+- **Bots bid by themselves** in any game played on the devices: the owner's device asks EPBot for
+  their calls after a short pause. Their hands aren't shown.
+- **Practice with bots** on Home: pick the built-in game or upload one, then **Bidding only** or
+  **Bidding and play**, and whether you bid South or watch the bots bid all four seats.
+- **Bot hints** (the avatar menu): before you bid, whether the bot would bid it too.
+- **The bidding review:** the auction; tapping a call shows what it means, what that hand had shown
+  so far, what the bidding had shown about every hand before it, and for your calls whether the bot
+  would have bid the same and, if not, what. Your calls the bot would have bid differently are
+  marked ≠. Worked out again when the review opens (EPBot is repeatable), so nothing is stored.
+- **The bidding system page:** the system (SAYC or 2/1) and its choices, editable from the avatar
+  menu and the practice screen, read-only from a review (each side's card); "Also played" lists the
+  rest of what EPBot plays.
 
 ### Stage 4
 
@@ -276,19 +243,19 @@ core/bidding/      pure, no I/O, used by the devices (to bid for bots, and for r
   the middle of a trick); play the card that's best on the most deals (matchpoints), ties broken by
   average tricks. The same engine plays declarer (and dummy) and defence.
 - **What a bot knows:** its own hand; dummy after the opening lead; every card played and who has
-  shown out of a suit (hard facts); what the bidding showed (HCP and suit-length ranges, an
-  overcall's suit quality, each side read by its own card).
+  shown out of a suit (hard facts); what the bidding showed (EPBot's points and suit-length ranges,
+  each side read by its own card); the suits each seat bid naturally (a suit bid showing three or
+  more cards), for the opening lead.
 - **Light bidding:** a deal that fits what a hand's bids showed is always kept; one a little outside
-  (up to 2 HCP light or heavy, a card short or long in a suit, an overcall's suit weaker than it
-  promised) is kept a third of the time; further off, it's left out. So the bot allows for light
-  openings and overcalls without trusting them blindly, and always finds enough deals. (Kept a third
-  of the time, not always kept at a third of the weight: when the bidding is narrow, such as exactly
-  seven hearts for a 3♥ preempt, near misses far outnumber exact fits and crowded them out. On a
-  game-night board, only 2 of 40 deals gave the preempter seven hearts, and partner failed to ruff.)
+  (up to 2 points light or heavy, a card short or long in a suit) is kept a third of the time;
+  further off, it's left out. So the bot allows for light openings and overcalls without trusting
+  them blindly, and always finds enough deals. (Kept a third of the time, not always kept at a
+  third of the weight: when the bidding is narrow, such as exactly seven hearts for a 3♥ preempt,
+  near misses far outnumber exact fits and crowded them out.)
 - **Leads and signals, by weight:** the opening lead (by the leading agreements; against a suit
-  contract the ace of a suit without the K counts as normal too), a defender's later
-  lead of an honour (the top of a sequence: the J denies the Q), and the first card each player
-  plays to a suit when following (attitude or count). A deal they don't fit counts a tenth when it's
+  contract the ace of a suit without the K counts as normal too), a defender's later lead of an
+  honour (the top of a sequence: the J denies the Q), and the first card each player plays to a
+  suit when following (attitude or count). A deal they don't fit counts a tenth when it's
   partner's card (partners tell the truth) and 0.8 for an opponent's (they may false-card).
 - **Which of equal cards:** double dummy can't tell ♠Q from ♠J in ♠QJ. Sampling picks the group of
   equal cards; rules pick the card in it: the opening lead by the leading agreements (top of a
@@ -297,33 +264,29 @@ core/bidding/      pure, no I/O, used by the devices (to bid for bots, and for r
   the lowest.
 - **Opening lead preferences:** against a suit contract, a lead from AK in a side suit is chosen
   unless another lead is best on more than 10% more deals (`AK_LEAD_MARGIN`). Double dummy gives no
-  credit for seeing dummy before choosing the next card (its defenders find the right switch at
-  trick 2 anyway), and cashing a top card first is worth that. The play review doesn't mark such a
-  lead. Otherwise, when leads score within a whisker (3%), partner's suit is preferred; partner's
-  overcall needs no more than that, since the deals already give an overcaller its long suit. (A
-  one-level overcall no longer claims a "decent" suit, only 3+ HCP in it, which the deals don't
-  model; Marc, 27 November 2026.)
-- **Leads and signals** are on the card (the Bidding system page), with SAYC defaults; each side's
-  bots defend by their side's card.
+  credit for seeing dummy before choosing the next card, and cashing a top card first is worth
+  that. The play review doesn't mark such a lead. Otherwise, when leads score within a whisker
+  (3%), partner's suit is preferred.
+- **Leads and signals** are on the card (the Bidding system page); each side's bots defend by their
+  side's card.
 - **Claims:** a bot answers a claim by checking it on its deals (the claimer's hand is shown): it
   accepts if the claimer's side takes the tricks claimed on every one, and refuses otherwise. A bot
   declarer claims when the rest of the tricks are its side's on every deal.
 - **Repeatable:** seeded from the deal and the cards so far, so the play review (stage 5) can run a
-  decision again.
-- **Speed:** no solving when only one card is legal or all legal cards are equal; fewer deals as
-  the hand goes on is cheap anyway. It runs on the owner's device, in the bot's pause.
-- **Practice: Bidding and play**, with bots in the other three seats; when your bot partner
-  declares, you watch as dummy.
-- **Known limits** (as for bidding, listed rather than fixed now): double dummy assumes it will know
-  later what it has to guess now, and never plays for an opponent's mistake.
+  decision again. While EPBot is loading the bots wait; if it can't load, they play knowing nothing
+  from the bidding.
+- **Speed:** no solving when only one card is legal or all legal cards are equal. It runs on the
+  owner's device, in the bot's pause.
+- **Known limits:** double dummy assumes it will know later what it has to guess now, and never
+  plays for an opponent's mistake (see "Towards expert" below).
 
 ### Stage 5
 
 - **Where:** under the result, two tabs, so a phone needn't scroll: **Bidding** (the bidding
   review with the four hands under it, since you want both together) and **Play** (the play review,
-  which has its own hands). Without an auction the first tab is just the hands, called Hands. Practice
-  with a play opens on Play; a game with people on Bidding. With no play on the devices there are no
-  tabs, just the bidding review and the hands.
+  which has its own hands). Without an auction the first tab is just the hands, called Hands.
+  Practice with a play opens on Play; a game with people on Bidding. With no play on the devices
+  there are no tabs, just the bidding review and the hands.
 - **Trick by trick:** a strip of trick numbers (a trick with a marked card of yours shows its worst
   mark); the table shows all four hands face up as they were when the trick started (you at the
   bottom) and the trick's four cards, the lead tagged "led", with who led and who won under it.
@@ -332,7 +295,7 @@ core/bidding/      pure, no I/O, used by the devices (to bid for bots, and for r
   opens the figures: each card's share of the deals from that seat, and its tricks on the actual deal.
 - **The auction during the play:** the contract on the play table is a button that opens the
   bidding review with meanings only (what each bid means, what the bidding had shown), without
-  marks or the bots' reasons, which would give away hands nobody can see yet.
+  marks, which would give away hands nobody can see yet.
 - **Your cards are judged on the odds, not on the result.** For each real choice (more than one
   card, and not just equals), the review deals the hidden hands from your seat, as the bot does at
   the table, and compares the cards on those deals:
@@ -350,17 +313,155 @@ core/bidding/      pure, no I/O, used by the devices (to bid for bots, and for r
   would have played and why), then any card behind the best by less than 10% again on 200 deals. A
   close call is marked only when the difference is at least 1% and clearly more than the sampling's
   noise (twice its standard error, on the same deals for both cards); otherwise the card says it's
-  too close to call, with the figures. The thresholds are a first guess, to tune on real hands.
+  too close to call, with the figures.
 - **"Best"** is the bots' measure: the card that takes the most tricks on a deal, so overtricks count
   (matchpoints). Judging by the game's scoring (making the contract first, at IMPs) is for later.
 - **On the actual deal:** each card is solved on the real position too, which tells unlucky from fine
   and shows what each card would have taken there.
-- **The bots' cards** get their reason and the same figures, but no marks: the bot's card is the one
-  its own analysis chose, so a mark would only repeat it. The owner's device keeps each decision as
-  the bot plays, so the review needn't work it out again; on other devices (and after a reload)
-  it's worked out again, the same way (it's seeded).
+- **The bots' cards** get their reason and the same figures, but no marks. The owner's device keeps
+  each decision as the bot plays, so the review needn't work it out again; on other devices (and
+  after a reload) it's worked out again, the same way (it's seeded).
 - **Speed:** it works in the background, your cards first, and the marks appear as they're worked
   out. Only cards with a real choice are solved.
-- **Kept on the backend:** a board's cards stay in the snapshot once its result is in (they used to
-  be dropped), like the auction.
+- **Kept on the backend:** a board's auction and cards stay in the snapshot once its result is in,
+  so reviews work after a reload.
 
+## Measuring the bots
+
+The evaluation harness (`npm run bench` in `frontend/`) scores the bots on frozen, solved deal sets,
+so a change (a new EPBot version, a card-play change) is judged by numbers, not a few boards.
+
+### Principles
+
+- **Frozen, seeded deal sets.** The same deals every run, rebuilt exactly from a definition (size,
+  seed, filter version) in `frontend/bench/sets.json` and `weak-sets.json`.
+- **Paired comparison.** A run is judged against the baseline on the same deals, board by board,
+  with a 95% confidence interval (bootstrap over boards) and a verdict: better, worse, or no clear
+  difference.
+- **Solve once, score often.** The solved layouts are cached once per set (`frontend/bench/.cache/`,
+  not committed), so a run only does the bots' own work.
+- **Held-out deals.** Look at boards and tune only on the working sets (`quick`, `weak-dev`). The
+  held-out sets (`holdout`, `weak-holdout`) are for evaluation only: run them to confirm a change,
+  report the headline, and never list, show or analyse their boards. Our own engine was 0.6 IMPs a
+  board worse on `holdout` than on the `quick` set it was tuned on, which is why.
+
+### Uncontested bidding (stage 1)
+
+- **Deals** (`quick`, `holdout`, 1,000 each): North–South hands from random deals where neither
+  East nor West has a clear bid (`hasClearBid` in `src/bench/deals.ts`, version 1: 12+ HCP or the
+  rule of 20, a 7-card suit with 5+ HCP, a 6-card suit with 8+ HCP, two 5-card suits with 8+ HCP,
+  or a 5-card suit with 10+ HCP). East–West pass throughout; dealer and vulnerability follow the
+  board rotation.
+- **The ideal contract:** keep North–South's hands, deal East–West's cards about 50 times (layouts
+  that pass the same filter), solve each, and price every North–South contract at every level. The
+  ideal is the contract and declarer with the best average score.
+- **The measure:** on each layout, the IMPs between the ideal and the bots' contract; averaged over
+  the layouts, that's the expected loss on the board. Worked example (made-up numbers, neither side
+  vulnerable): a 9-card club fit and a weak heart stop.
+
+  | Contract | Average score | Expected loss |
+  |---|---|---|
+  | **2♣ by South** | **+116** | (the ideal; 1♣ scores the same here) |
+  | 3♣ by South | +102 | 0.4 IMP |
+  | 1NT by North | +77 | 1.1 IMPs |
+  | 3NT by North | −45 | 4.0 IMPs |
+  | 5♣ by South | −85 | 5.1 IMPs |
+
+  (A test in `src/bench/bench.test.ts` checks these numbers.)
+- **Caveats:** double dummy within each layout (declarer always guesses right, the defence always
+  finds the best lead); no doubles; the loss never reaches zero (the ideal knows both hands, which
+  no partnership does), so it's a measure to track, not a target; the filter favours strong
+  North–South hands, so slams are about a fifth of the set.
+- **The report:** the headline; the loss by the ideal's level, by kind of miss (too low, too high,
+  wrong strain, wrong declarer) and by situation (the opening, EPBot's alerted conventions); slams
+  by North–South's combined HCP; the changed and costliest boards. `show` prints one board: the
+  hands, the auction with each call's meaning, and the ideal table.
+
+### Competitive bidding
+
+- **Deals** (`weak-dev`, `weak-holdout`, 1,500 each): the first player to open in seats one to
+  three holds a weak-two hand (six cards in ♠ ♥ ♦, 5–11 HCP, no side four-card major) or a
+  three-level preempt hand (seven cards, 5–10 HCP). The filter is frozen and doesn't use the
+  bidder (`src/bench/weak.ts`). Each deal's full double-dummy table is solved once.
+- **The measure:** both sides bid (EPBot, SAYC), and the contract is scored double dummy for the
+  side facing the weak hand, in IMPs against par (both sides bidding perfectly). Par is noisy, so
+  it's a trend to watch. The preempting side bids too, so a change that helps both sides can move
+  the number either way.
+- **Two tables** (head-to-head, as used to compare our engine with EPBot): not in the harness now
+  there's one engine. The trial's code is in git (commit 670b8a7, `prototypes/epbot/match.ts`) if
+  two engines ever need comparing again.
+
+### Baselines (28 November 2026, EPBot, SAYC)
+
+| Set | Measure | EPBot | Our engine, before |
+|---|---|---|---|
+| `quick` | IMPs lost a board against the ideal | 2.34 | 2.58 |
+| `holdout` | the same | 2.65 | 3.16 |
+| `weak-dev` | IMPs a board against par, for the side facing the weak hand | −1.61 | −1.12 |
+| `weak-holdout` | the same | −1.25 | −1.69 |
+
+The competitive rows aren't like for like: before, our engine bid both sides; now EPBot does,
+preempts included. Our engine had been tuned on `weak-dev`; on the held-out set EPBot is clearly
+better.
+
+### Commands
+
+```
+npm run bench -- build <set> [--deals 1000 --seed 1 --layouts 50]   deal a set and solve its layouts (once)
+npm run bench -- run <set> [--label "what changed"]                 bid every deal, compare with the baseline
+npm run bench -- run <set> --card blackwood=rkc1430                 with settings changed from the SAYC defaults
+npm run bench -- baseline <set> [<run>]                             make a run the baseline (see below)
+npm run bench -- compare <run> [<other run>]                        compare two runs (default: with the baseline)
+npm run bench -- show <run> --board <n>                             one board in full
+npm run bench -- list                                               sets, baselines and runs
+npm run bench -- weak-build <set>                                   deal a competitive set and solve it (once)
+npm run bench -- weak-defence <set> [--card k=v]                    bid every deal, compare with the set's baseline
+npm run bench -- weak-defence-baseline <set> [<run>]                make a defence run the set's baseline
+```
+
+A run is named by its id, or `latest` or `baseline` (with `--set` when there's more than one set).
+Name the run when making it a baseline: run ids sort by name, so `latest` can pick an older run
+with a longer name. Each run records its git commit, and "with uncommitted changes" when there were
+any (outside `frontend/bench/`). Baselines are committed (`bench/baselines.json`,
+`bench/weak-baselines.json`), one line per board, so a new baseline's diff shows which boards
+changed.
+
+### Card play: stages still to build
+
+- **Stage 3, opening lead.** Random deals bid by the bots; solve the real deal after each possible
+  lead: tricks given up by the bot's lead against the best, and leads that let a beatable contract
+  make. Cheap: one solve per lead per deal.
+- **Stage 4, declarer play.** Deal, auction and contract fixed; the defenders play the baseline.
+  Tricks and score against double dummy on the real deal, how often a contract that makes double
+  dummy is made, and IMPs against the baseline declarer. Every card is a sampling decision, so a
+  board takes seconds: worker threads, 500–1,000 boards, time per decision recorded against the
+  in-app budget.
+- **Stage 5, defence.** The same with the sides swapped.
+- **Also:** score a sample of the bidding sets by playing the boards out with the bots, to see how
+  much double dummy flatters (in the head-to-head trial it changed the winner on a quarter of the
+  boards, but not the totals).
+
+Known card-play issues to measure there:
+
+| Issue | Where | Ideas to try |
+|---|---|---|
+| The lead that's best on the most deals wins (most tricks); against a game or slam at IMPs, beating the contract matters more. | `cardplay/decide.ts` | Score leads by the chance of beating the contract when that's what counts. |
+| Fixed preferences: AK lead unless another is 10% better; partner's suit on a 3% near-tie. | `cardplay/decide.ts` | Tune both margins. |
+| 40 deals for the lead, the costliest card of the hand. | `cardplay/decide.ts` | More deals for the lead only (100 take 0.6 s on the PC, about 5 s on an iPad). |
+| No inference from what the auction rules out (no Stayman, so no 4-card major; passes). | `cardplay/sample.ts` | Add what the auction rules out. |
+| Declarer counts tricks, not making the contract; risks the contract for an overtrick at IMPs. | `cardplay/decide.ts` | Score by the game's scoring. |
+| Declarer reads leads and signals lightly, but not discards, switches or what wasn't led. | `cardplay/inference.ts` | Read them as evidence, carefully weighted. |
+| Signals: only the first card to a suit and the first discard; no suit preference. | `cardplay/carding.ts`, `cardplay/inference.ts` | Suit preference after a ruff and when attitude is known; read partner's discards. |
+
+### Towards expert
+
+The problems sampling with double dummy can't solve by tuning, each an experiment to measure:
+
+- **Strategy fusion:** each sampled deal is solved as if declarer could see it, so declarer "knows"
+  which way to finesse, and misses safety plays and lines that gather information first. α-μ
+  search, first in short endings and on key decisions.
+- **Defenders who can see each other** on each sampled deal: the same problem, worse. Meanwhile,
+  more weight on partner's signals.
+- **Playing for the opponents' mistakes,** and **deception:** bots play as if every opponent is
+  perfect, and never false-card. Measure against people, not just bots.
+- **Time:** any gain must fit about two seconds on the slowest device that thinks for bots.

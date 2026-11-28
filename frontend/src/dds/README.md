@@ -17,11 +17,11 @@ They're committed as built, so nobody needs the build tools to run or deploy the
 
 ## Rebuilding
 
-Only to change DDS's version or the entry points. Needs the Emscripten SDK and the DDS source (the
-same setup as `prototypes/dds/README.md`):
+Only to change DDS's version or the entry points. Needs the Emscripten SDK and the DDS source:
 
 1. `git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk`, then in that folder
    `python emsdk.py install latest` and `python emsdk.py activate latest`.
-2. `git clone --depth 1 --branch v3.1.1 https://github.com/dds-bridge/dds.git prototypes/dds/vendor/dds`
+2. `git clone --depth 1 --branch v3.1.1 https://github.com/dds-bridge/dds.git frontend/scripts/dds/vendor/dds`
+   (from the repo root; git-ignored)
 3. From `frontend/`: `bash scripts/dds/build.sh` (under a minute). Then run `npx vitest run src/dds`,
    which checks the answers against the double dummy stored in the demo game.

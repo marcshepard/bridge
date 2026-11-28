@@ -3,8 +3,8 @@
 // bidding, and scored for the side facing the weak hand against par (the result if both sides bid
 // perfectly, double dummy).
 //
-// The filter is frozen and doesn't use the bidder, so a bidding change never changes the set. Change
-// it only with a new version number, which makes a new set.
+// The filter is frozen and doesn't use the bidding engine, so a bidding change never changes the
+// set. Change it only with a new version number, which makes a new set.
 
 import { auctionResult, callCode } from "../core/auction";
 import { type BiddingEngine, type ReadCall, botAuction } from "../core/bidding/engine";

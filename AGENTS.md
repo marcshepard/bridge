@@ -40,9 +40,12 @@ frontend/                 Vite + React 19 + MUI 9 + TypeScript (strict). All fro
     describe.ts           plain-English result ("Small slam made with 1 overtrick")
     compare.ts            matchpoints vs field, score groups (the traveller)
     imps.ts               IMP table and field datum
-    bidding/              The bidding bot: SAYC rules, reading an auction, the bot's call and its reason (docs/BOT.md)
+    bidding/              The bidding engine's interface (engine.ts), the settings (system.ts), what a call shows (model.ts)
     cardplay/             The bots' card play: sampling with double dummy, leads and signals, claims
-  src/bench/              The bots' evaluation harness (docs/HARNESS.md): deal sets, the ideal contract, runs, the report. Pure; not part of the app
+    evaluate.ts           hand facts (points, shape, playing tricks), for the card play
+  src/epbot/              The bidding engine: EPBot in WebAssembly behind BiddingEngine (docs/BOT.md, "Bidding: EPBot")
+  epbot/                  EPBotNET.dll (Edward Piwowar's) and our .NET interface; built into public/epbot/ (committed)
+  src/bench/              The bots' evaluation harness (docs/BOT.md, "Measuring the bots"): deal sets, the ideal contract, runs, the report. Pure; not part of the app
   scripts/bench.ts        The harness's command line (`npm run bench`); bench/ holds its set definitions and baselines
   src/providers/          WHERE GAMES COME FROM. One importer per source, each producing GameFileV1.
     types.ts              Game/Board/FieldResult model (+ GameProvider, for a future feed)
@@ -56,7 +59,7 @@ frontend/                 Vite + React 19 + MUI 9 + TypeScript (strict). All fro
     apiGameStore.ts       GameStore on the backend: HTTP API plus a WebSocket for live updates
     localProfile.ts       ProfileStore in localStorage: display name, player IDs, current game
   src/dds/                Double dummy: DDS in WebAssembly (committed build), Web Worker pool, Node solver
-  src/services.ts         THE wiring point: which stores and the double-dummy solver are used; dev mode and `?as=`
+  src/services.ts         THE wiring point: which stores, the double-dummy solver and the bidding engine are used; dev mode and `?as=`
   src/ui/                 React screens/components (MUI). No data access except via services.ts.
     theme.ts              MUI theme: palette (light + dark), typography, component defaults
     controls/             Shared UI controls built on MUI. Reuse these before writing new UI.
@@ -72,9 +75,7 @@ backend/                  Cloudflare Worker (Hono + D1 + a Durable Object). The 
 scripts/                  Python data tools (sample-game generator; needs `endplay`)
 docs/DESIGN.md            Design and rationale, plus working notes for a new session
 docs/BACKLOG.md           What's left to build, and what was parked
-docs/BOT.md               The bots: goals, design and stages
-docs/HARNESS.md           The bots' evaluation harness: plan, stages, known issues, commands
-prototypes/dds/           Prototype: the DDS double-dummy solver in WebAssembly, with timings
+docs/BOT.md               The bots: goals, design, stages, and how they're measured (the harness)
 .vscode/tasks.json        Install, start frontend/backend/both, tests, build, generate sample game
 ```
 
@@ -91,19 +92,18 @@ In `backend/`: `npm test` (API tests), `npm run typecheck`, `npm run smoke` (end
 against a running `npm run dev`), and `npm run deploy` (build and publish to Cloudflare; Marc runs
 it, see "Deploying" in README.md).
 
-`npm run bidding-report` in `frontend/` has the bots bid every board of a game file (the demo game
-by default; `-- path/to/file`, `--board N`, `--simulate` for hard calls by simulation, `--play` to have
-the bots play each board out against double dummy) and prints each auction with the reason for every call.
+`npm run bench` in `frontend/` is the bots' evaluation harness ([docs/BOT.md](docs/BOT.md),
+"Measuring the bots"): `-- run quick` has the bots (EPBot) bid 1,000 deals with the opponents silent
+and compares the loss against the ideal contract with the baseline (`-- show latest --board N` for
+one board); `-- weak-defence weak-dev` scores the bidding against the opponents' weak openings
+against par. After a change that affects the bidding (a new EPBot build, a settings change), run
+both and say what they showed; it doesn't count as a full test suite. **Analyse only on `quick` and
+`weak-dev`.** The `holdout` and `weak-holdout` sets are for evaluation only: run them to confirm a
+change, report the headline, and never list, show or analyse their boards.
 
-`npm run bench` in `frontend/` is the bots' evaluation harness ([docs/HARNESS.md](docs/HARNESS.md)):
-`-- run quick` bids 1,000 deals with the opponents silent and compares the loss against the ideal
-contract with the baseline (`-- show latest --board N` for one board). After a bidding change, run it
-and say what it showed; it doesn't count as a full test suite. **Analyse and tune only on `quick`.**
-The `holdout` set is for evaluation only: run it to confirm a change, report its headline, and
-never list, show or analyse its boards or pick fixes from them. `-- weak-run weak-dev --card weakTwoSuit=decent`
-runs the weak-opening experiment (stage 2: a variant card for the side with a weak two or preempt);
-`-- weak-defence weak-dev` scores our bidding against the opponents' weak openings against par, with
-a committed baseline (`weak-defence-baseline`). `weak-holdout` is their holdout, under the same rule.
+The bidding is EPBot's, not ours: don't write bidding rules of our own. Rebuilding EPBot (a new
+version, or a change to `epbot/Interop.cs`) needs the .NET 10 SDK: `bash scripts/epbot/build.sh` in
+`frontend/`, then `npx vitest run src/epbot` (docs/BOT.md has the steps).
 
 From the repo root: `python scripts/make_sample_game.py` regenerates the sample game (`--demo`: the
 demo game in `backend/src/demo/`), after

@@ -51,7 +51,7 @@ The rest of that feedback is built (see DESIGN.md). Still open:
 - **Bot hints in games against people.** Each player turns hints on for themselves. Decide whether
   the owner should be able to turn them off for a game.
 - **The play hint and the play review.** Check whether the bots' card choice is repeatable (seeded,
-  like the bidding simulation). If not, on a close decision "✓ The bot would play this too" could
+  as the bidding is). If not, on a close decision "✓ The bot would play this too" could
   disagree with the play review.
 - **Bots at a shared table.** A "Waiting for Marc's device to play for the bot" message when the
   owner's device is asleep or gone.
@@ -71,32 +71,24 @@ takes the most tricks, so overtricks matter as at matchpoints. At IMPs, making t
 beating it) matters far more than an overtrick. Score each card's tricks by the game's scoring
 instead, in both the bots' play and the review.
 
-## Bidding bot: gaps, to take on as feedback comes in
+## Bidding with EPBot: what's left
 
-The bots bid SAYC well enough to practise with (stages 1–3 in [BOT.md](BOT.md)). Bidding has no
-end of conventions and judgment calls, so these wait for feedback from the people using it rather
-than being built in advance. Each fix the usual way: the board, a rule change, and a test built from
-that deal; `npm run bidding-report` to check nothing else got worse.
+The bots bid with EPBot ([BOT.md](BOT.md), "Bidding: EPBot"). We can't change its bidding, so what's
+left is around it:
 
-- **On the card, not used yet** (shown as "Not used by the bots yet"): splinters, inverted minors,
-  fourth suit forcing (from the two level).
-- **Roman Key Card extras:** answers that show a void, and 5NT asking for kings.
-- **Other systems and conventions:** 2/1 game forcing as a second system (the design allows for
-  it), Lebensohl, a lead-directing double of an artificial bid, Drury.
-- **Judgment:**
-  - drop length points once partner shows shortness in the suit (a misfit), unless the suit runs
-    by itself;
-  - a second 8-card fit (partner raises our second suit and we hold support for theirs) is worth
-    about 1 more point;
-  - redouble when they double us into game and we have extras;
-  - preempts and weak jump overcalls as high as the highest of the cheapest level, length minus
-    four, and playing tricks plus 2 or 3 (as over a conventional bid already);
-  - with 3NT as 25–27, a gambling-type hand opens a preempt or one of a suit (check it suits).
-- **Simulation of hard calls:**
-  - use what passes rule out (didn't open, so under 12; didn't bid a major, so no five-card major);
-  - compare `bidding-report -- --continue-auction` with the current end-of-auction assumption on
-    fresh competitive deals before enabling auction continuations during play;
-  - a redouble as a candidate.
+- **Better words for its calls.** Its meanings are short ("NT style", "5+ ♠", and "calculated bid"
+  for its judgment calls). The review adds the points and lengths each call showed. Learner's
+  wording for the common labels, or a sentence built from what the call showed ("15–17 points,
+  balanced"), would read better.
+- **Why a judgment call.** "Calculated bid" says nothing about why. EPBot has more it can tell (its
+  `evaluation_*` and `get_probable_level*` calls, not used yet), which might explain a choice.
+- **More choices on the settings page.** Only the common ones are editable; any of the rest EPBot
+  plays could become a choice when someone asks (a name in `CONVENTIONS` in `core/bidding/system.ts`).
+- **Matchpoints.** The bots weigh close calls in IMPs everywhere. EPBot can use matchpoints; pass the
+  game's scoring once games say which they are.
+- **Bids we think wrong** go to Edward, with the deal and the auction (the Issues tab of
+  [EdwardPiwowar/BBA](https://github.com/EdwardPiwowar/BBA)).
+- **New EPBot versions.** Check his repository now and then; rebuild (BOT.md) and run the harness.
 
 ## To undo
 

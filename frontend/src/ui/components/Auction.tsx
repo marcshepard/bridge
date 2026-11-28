@@ -3,8 +3,8 @@
 // places before it blank. While the auction is going, the next place to call is marked.
 //
 // In the bidding review the calls can be tapped (each opens its explanation), and some of yours
-// carry a small mark: one the bot would have made differently (a clear difference, or a close call),
-// or one no rule covers yet. One call can be shaded instead (the reported call, in the dev replay).
+// carry a small mark: one the bot would have made differently. One call can be shaded instead (the
+// one whose meaning is shown, during the bidding).
 
 import { Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
 import { type Call, isAuctionOver, seatOfCall } from "../../core/auction";

@@ -126,6 +126,15 @@ python3 scripts/make_sample_game.py --demo    # the demo game, in backend/src/de
 
 VS Code tasks: **Install sample-data tools (Python)**, then **Generate sample game**.
 
+### The bidding bot (optional)
+
+The bots bid with [EPBot](https://sites.google.com/view/bbaenglish), Edward Piwowar's bidding
+engine from his Bridge Bot Analyzer, used and redistributed with his permission. It's compiled to
+WebAssembly and committed in `frontend/public/epbot/`, so you don't need anything extra to run the
+app. Only to rebuild it (a new EPBot version) you need the
+[.NET 10 SDK](https://dotnet.microsoft.com/download); the steps are in
+[docs/BOT.md](docs/BOT.md) ("Bidding: EPBot").
+
 ## Deploying
 
 The app runs on Cloudflare (free plan): one Worker serves the frontend and the API, at

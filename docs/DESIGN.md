@@ -192,7 +192,7 @@ full deck, so nobody sees what's left, and the four hands never overlap.
 | Source | Deals | Field results | Status |
 |---|---|---|---|
 | Synthetic sample (`scripts/make_sample_game.py`) | random | **simulated** | Bundled, for development and tests (24 boards, small fields) |
-| Synthetic demo (`make_sample_game.py --demo`) | random | **simulated** | Used by the bot and double-dummy tests and `npm run bidding-report` (no longer in the app): 36 boards, a few hundred made-up tables per board (far fewer on the last six), double dummy, made-up commentary on boards 9 and 16 |
+| Synthetic demo (`make_sample_game.py --demo`) | random | **simulated** | Used by the bot and double-dummy tests (no longer in the app): 36 boards, a few hundred made-up tables per board (far fewer on the last six), double dummy, made-up commentary on boards 9 and 16 |
 | PBN import | yes | if the file has a `[ScoreTable]` or per-table results | Works for any PBN file the user has |
 | JSON import (our format) | yes | yes | Works. Your friend's parser can emit this |
 | The Common Game archives | yes | yes (large national field) | **Asked for permission.** Their site sits behind Cloudflare bot protection, so automated fetching isn't possible or appropriate. |
@@ -376,10 +376,10 @@ played. If a board somehow hasn't started, the owner has **Play online**.
   `theme.ts`, palette roles), as on club bidding cards. Suit symbols grey out with a disabled
   button (before a level is picked). Tap a level then a strain (or Pass, X, XX), and the call
   shows at the bottom with one contained button to make it ("Submit 3♥", "Submit Pass"); no undo.
-  Under it, what the picked call means by your side's card (`readAuction` with the call added,
-  the same reading as the bidding review; a call no rule covers says it's read as natural), and,
+  Under it, what the picked call means by your side's card (EPBot reading the auction with the
+  call added, the same reading as the bidding review; "(alerted)" for an artificial call), and,
   with Bot hints on, "✓ The bot would bid this too" when the pick matches the bot's call for your
-  hand (worked out as your turn starts, hard calls by the same seeded simulation as the review).
+  hand (worked out as your turn starts, by the same engine as the review).
   Nothing when it doesn't: a nudge to try bids, not the answer. On
   anyone else's turn the box is replaced by one line: "East's bid — Neal, on your left".
 - **Confirm bids** (avatar menu, beside Bot hints; on by default, kept on the device,
@@ -396,8 +396,10 @@ played. If a board somehow hasn't started, the owner has **Play online**.
   (the backend works them out with `auctionResult`), and the play table takes over. Four passes
   save the board as passed out; the finished auction stays on screen for 3 seconds, like the play
   table at the end. During the play, the contract in the status strip opens the auction.
-- **Bots bid by themselves:** the owner's device makes their calls after a short pause, by the
-  SAYC rules in `core/bidding/` (see [BOT.md](BOT.md)). The backend checks them like anyone's.
+- **Bots bid by themselves:** the owner's device makes their calls after a short pause, with
+  EPBot (Edward Piwowar's bidding engine, in WebAssembly; see [BOT.md](BOT.md)). The backend checks
+  them like anyone's. Until EPBot has loaded (a 2 MB download, the first time) the bots wait; if it
+  can't load, the turn line says so.
 - **Stored as:** the board's result row with `on_devices` set and an empty contract while it's
   being bid, and a `calls` row per call (migration 0007). The calls stay with the board's cards
   through the play, and after it: the snapshot sends every board's auction, for the bidding review
@@ -551,23 +553,26 @@ spans partnerships: each partnership plays its own game, and each person's histo
 
 ### Bidding systems
 
-Each player's bidding system (SAYC, with the choices it leaves open set their way) is kept on their
-device (`ProfileStore.biddingSystem`) and sent as `system` when they create, join or practise. The
-backend checks it with `parseSystemSettings` (anything not allowed falls back to SAYC) and stores
-it on the player; it's fixed from then on, and it's in the snapshot (`PublicPlayer.system`: not
-secret, opponents may know your agreements). Each side bids by one card (`tableSystems` in
+Each player's bidding system (SAYC or 2/1 game forcing, with the choices it leaves open set their
+way) is kept on their device (`ProfileStore.biddingSystem`) and sent as `system` when they create,
+join or practise. The backend checks it with `parseSystemSettings` (anything not allowed falls back
+to the system's card as it comes, so settings from before EPBot read as SAYC) and stores it on the
+player; it's fixed from then on, and it's in the snapshot (`PublicPlayer.system`: not secret,
+opponents may know your agreements). Each side bids by one card (`tableSystems` in
 `session/session.ts`): the owner's on the owner's side, else the first person on that side, else
-SAYC as it comes. The bidder reads and chooses each call by the card of the side making it. The
-Bidding system page edits your card (from the avatar menu and the practice screen) or shows a game's
-two cards, read-only (from a bidding review).
+SAYC as it comes. EPBot reads and chooses each call by the card of the side making it
+(`epbotCard` in `core/bidding/system.ts` turns a card into EPBot's system and conventions). The
+Bidding system page edits your card (from the avatar menu and the practice screen) or shows a
+game's two cards, read-only (from a bidding review); "Also played" lists the rest of what EPBot
+plays in that system.
 
 ### Double dummy in the browser
 
 DDS (the double-dummy solver, Apache 2.0) is compiled to WebAssembly and committed in
 `frontend/src/dds/` (rebuilding: its README). `services.ts` wires `doubleDummy`, a pool of up to 4
 Web Workers started on first use, behind `DoubleDummySolver` (`core/doubleDummy.ts`), so core code
-uses it without knowing about workers. It's used for the bots' hard calls (simulation, see
-[BOT.md](BOT.md)) and to score bidding-practice contracts whose game file has no double dummy: the
+uses it without knowing about workers. It's used for the bots' card play (see [BOT.md](BOT.md))
+and to score bidding-practice contracts whose game file has no double dummy: the
 owner's device solves the contract and saves the result with `PUT /boards/:board`. The backend never
 runs it (its CPU allowance per request is far too small).
 
@@ -595,31 +600,6 @@ The same goes for dev test players. A person who takes over a bot's seat stops b
   is needed from the test players: the owner enters the results and moves the table on.
 - **Several identities in one browser:** a dev-only URL option `?as=2` gives a tab its own player
   ID, so four tabs side by side behave like four players' devices for testing live sync.
-- **Replay a reported bid** (Home, dev builds only): paste the replay line from a bidding feedback
-  email (below) to see that board's whole auction with the reported call shaded, what the bot bids
-  there now and why, and the four hands. It opens with the board, dealer and vulnerability in words
-  ("Board 4, dealer West, all vulnerable"); **Bidding systems** shows each side's card (read-only). Tapping any other call in the auction shows the same for
-  it (its meaning, the bot's call there, what the bidding had shown before it). Here every call
-  carries the review's marks, whoever made it ("?" where the bot would have chosen differently on
-  a close call, "≠" where it differs more clearly). **How bots would bid
-  it** switches to the whole auction bid by the bots from the start (hard calls simulated, as at
-  the table), opening on the first call where they part from the actual auction. Each view shows
-  its contract and the result double dummy. The line's settings are used for that view only. (The
-  same bots' auction after a board, for players, was left for later: the bots aren't yet good
-  enough to show their auction as the one to aim for.)
-
-### Bidding feedback
-
-Players tell Marc when they think the bidding bot is wrong with a "Disagree? Email us" button in the
-bidding review's call dialog (a bot's call, or the bot's view of yours). It's a `mailto:` to the
-feedback address in the help, not the database: no backend, and reports arrive as email. The email
-(`ui/feedback.ts`) has the disputed call, the bot's reason (and simulation, for a hard call), the
-board, each side's settings that differ from SAYC, the auction, the hands, and a **replay line**
-(`providers/replayLine.ts`): board, dealer, vulnerability, settings diffs, the PBN deal and the
-whole auction with the reported call marked `*`. Simulated hard calls are seeded from the hand and
-the auction, so the line is all the bots need to bid it again. Card play has no feedback button
-yet: no play issues have come up.
-
 ### Not now
 
 Solo practice on one device (the original local-only app) was **removed**: the app is for exactly
@@ -879,7 +859,12 @@ Context carried over from earlier sessions, so a new session starts with it:
   `bridge-replay.<account>.workers.dev` address. A custom domain later, possibly a subdomain of
   `navia-apps.com` (Marc buys domains from Cloudflare), though he may prefer a new name.
 - **Branches:** work happens on `dev`; `main` is what's deployed. Marc merges, pushes and runs
-  `npm run deploy`.
+  `npm run deploy`. Big changes are staged on a branch of their own first (the switch to EPBot was
+  staged on `bots`).
+- **Bidding is EPBot's, not ours** (28 November 2026): our own SAYC rules were removed after EPBot
+  beat them by about 2 IMPs a board head to head. Don't add bidding rules of our own; a bid we think
+  wrong goes to Edward Piwowar. Marc plays SAYC and needs a SAYC engine; no paid servers while the
+  app has a handful of users (so no Ben). Edward allows redistribution with no restrictions.
 - **Testing several players on one computer:** all incognito windows share one storage area, so
   use different browsers or profiles (Edge, Edge incognito and a phone work); `?as=` is dev only.
 - **Unused controls:** `CardList`, `ConfirmButton` and `SeatPicker` in `ui/controls/` are left over

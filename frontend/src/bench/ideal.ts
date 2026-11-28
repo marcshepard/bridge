@@ -1,5 +1,5 @@
-// The ideal contract for a partnership's two hands (docs/HARNESS.md, stage 1), and how much a
-// contract loses against it.
+// The ideal contract for a partnership's two hands (docs/BOT.md, "Measuring the bots"), and how
+// much a contract loses against it.
 //
 // Each layout of East–West's cards is solved once: the tricks North and South take as declarer in
 // each strain (10 numbers). The level doesn't change the trick count, only the score, so those 10

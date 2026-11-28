@@ -58,7 +58,7 @@ export function BidHand(p: Props) {
   const dealer = board.dealer;
   const over = isAuctionOver(calls);
   const caller = toCall(dealer, calls);
-  // A call this device makes by the bot's rules: a bot's (on the owner's device).
+  // A call this device makes with the bidding engine: a bot's (on the owner's device).
   const auto = !over && p.autoSeats.includes(caller);
   const mine = !over && caller === seat;
 
@@ -125,7 +125,7 @@ export function BidHand(p: Props) {
   }, [picked, calls, dealer, board.vul, p.systems, engine]);
 
   // Any call so far, tapped in the auction: what it means by its side's card, as in the review
-  // during play. Meanings only, never a bot's reason, which would give its hand away.
+  // during play. Meanings only, never a comparison with the bot, which would give hands away.
   const { review } = useReviewedAuction(board, calls, p.systems);
   const [explained, setExplained] = useState<number | null>(null);
 
@@ -380,7 +380,7 @@ function BiddingHelp() {
     <HelpTip label="About bidding">
       <span>The menu under your initial (top right) has three settings for bidding:</span>
       <span>
-        <strong>Bidding system:</strong> the SAYC choices you play. The bots bid by it, and the app uses it to explain
+        <strong>Bidding system:</strong> SAYC or 2/1, and the choices you play. The bots bid by it, and the app uses it to explain
         bids and to judge yours. This setting is read at the start of a game, so changes only apply to future games.
       </span>
       <span>

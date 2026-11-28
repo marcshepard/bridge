@@ -169,36 +169,32 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
       </Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5, display: "grid", gap: 1 }}>
         <li>
-          <strong>What it means</strong> in the system, for example <strong>1NT: 15–17 HCP, balanced</strong>.
+          <strong>What it means</strong>, in the bot's words, for example <strong>1NT: NT style</strong> or{" "}
+          <strong>2♣: Stayman</strong>. An artificial bid (one that says nothing about the suit named, like
+          Stayman) is marked <strong>Alerted</strong>.
         </li>
         <li>
-          <strong>Why the bot bid it</strong>, from its hand, for example{" "}
-          <strong>16 HCP and 4-3-3-3: balanced, in the 1NT range</strong>.
+          <strong>What that hand has shown so far</strong>, for example <strong>15–17 points · 2–5 ♠ · 2–5 ♥ ·
+          2–5 ♦ · 2–5 ♣</strong>. Points are high-card points (ace 4, king 3, queen 2, jack 1) plus a little for
+          long or short suits, the way the bot counts them.
         </li>
         <li>
-          For your own bids: whether the bot would have bid the same, and if not, what it would have bid and why.
-          For example, you raise partner's 1♥ to 2♥ with four hearts, a singleton and 9 HCP; the bot would have
-          bid 3♥, because with four trumps the singleton is worth 3 more points, making 12: a limit raise.
+          For your own bids: whether the bot would have bid the same, and if not, what it would have bid and what
+          that bid means. For example, you raise partner's 1♥ to 2♥ with four hearts and 10 HCP; the bot would
+          have bid 3♣, <strong>Bergen</strong>: in its system, an alerted raise that shows four trumps.
         </li>
         <li>
           <strong>What the bidding had shown before this</strong>, for example{" "}
-          <strong>North (your partner): 15–17 HCP · balanced</strong>: what you could have known at that point.
-          A raise may show points with a trump fit. Those include extra value for short suits. For example,
-          with four trumps, 9 HCP and a singleton can count as 12 points for the raise.
+          <strong>North (your partner): 15–17 points</strong>: what you could have known at that point.
         </li>
       </Box>
       <Typography sx={{ mt: 1 }}>
-        Some of your bids carry a small mark: <strong>≠</strong> for one the bot would have made differently,{" "}
-        <strong>?</strong> for a close call where the bot would have chosen differently (so yours may well be
-        fine), and <strong>!</strong> for a position no rule covers yet. A close call, or hard call, is
-        one the rules don't settle, typically whether to compete, double or pass late in a contested auction. The
-        bot settles it by simulation: it deals many hands that fit what the bidding has shown, bids the rest of the
-        auction out on each, works out how each choice would score with perfect play, and picks the one that does
-        best in IMPs (by how much it beats the other choices, not just how often). Tap the bid to see the figures,
-        for example <strong>Double: +1.4 IMPs a deal, Pass: −1.4 IMPs</strong> over 60 deals. These calls can take
-        the bot a second or two. Use <strong>Previous bid</strong>{" "}
-        and <strong>Next bid</strong> to step through the auction. In a game with other people, only your own bids
-        are compared with the bot's. Tap <strong>bot's evaluation</strong> above the auction to see the card each side bid by in this game.
+        A bid of yours the bot would have made differently carries a small mark, <strong>≠</strong>. It isn't
+        necessarily wrong: good players disagree too. When the bot calls its own bid a{" "}
+        <strong>calculated bid</strong>, it weighed the choices itself rather than following a fixed agreement.
+        Use <strong>Previous bid</strong> and <strong>Next bid</strong> to step through the auction. In a game with
+        other people, only your own bids are compared with the bot's. Tap <strong>bot's evaluation</strong> above the
+        auction to see the card each side bid by in this game.
       </Typography>
 
       <Heading>The play review</Heading>
@@ -288,7 +284,9 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         </li>
         <li>
           In a game with bots (robot players), the bots bid and play by themselves, after a short pause so you
-          can follow. They bid Standard American Yellow Card (SAYC), the system most club players learn.
+          can follow. They bid with EPBot, a bidding program by Edward Piwowar (used with his permission),
+          playing Standard American Yellow Card (SAYC), the system most club players learn, or 2/1 game forcing.
+          The first time, the bidding bot takes a moment to load.
         </li>
         <li>
           <strong>How the bots play:</strong> before each card, a bot deals the hands it can't see many times, in
@@ -300,8 +298,8 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         <li>
           <strong>Your bidding system:</strong> tap your initial at the top right, then <strong>Bidding system</strong> (or{" "}
           <strong>Configure bidding system</strong> when you start a practice),
-          to set the choices SAYC leaves open the way you play them: your 1NT range, weak twos, Jacoby 2NT, how far
-          negative doubles go, and so on. Your bot partner bids the same, and your bids are compared with it in the
+          to choose SAYC or 2/1 and set its choices the way you play them: your 1NT range, weak twos, Roman Key Card
+          0314 or 1430, and so on. <strong>Also played</strong> lists everything else the bots play. Your bot partner bids the same, and your bids are compared with it in the
           review. Your choices are kept on this device and go with you into each game you start or join; a game keeps
           the card it started with. Each side bids by one card: the owner's on the owner's side, otherwise the first
           player's to join that side. So if your partner's card is used, your bids are read by theirs. To see whose
@@ -310,7 +308,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         </li>
         <li>
           After the board, the tabs under the result have the reviews: <strong>Bidding</strong> goes through the
-          auction (tap any bid to see what it means, and why the bot made it), and <strong>Play</strong> through the
+          auction (tap any bid to see what it means, and what it showed), and <strong>Play</strong> through the
           cards, with how yours compared. See <strong>The bidding review</strong> and <strong>The play review</strong>{" "}
           above.
         </li>

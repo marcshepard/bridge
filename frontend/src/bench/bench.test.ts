@@ -79,7 +79,7 @@ describe("the ideal contract", () => {
     expect(tricksOf(l, "S", "H")).toBe(3);
   });
 
-  it("finds the best average and the loss of others (the worked example in HARNESS.md)", () => {
+  it("finds the best average and the loss of others (the worked example in BOT.md)", () => {
     // Clubs by South: 8 tricks on 5 layouts, 9 on 25, 10 on 20. Notrump by North: 6, 7, 8, 9 tricks
     // on 10, 20, 15, 5 layouts. Nothing else makes.
     const clubs = [...Array(5).fill(8), ...Array(25).fill(9), ...Array(20).fill(10)] as number[];

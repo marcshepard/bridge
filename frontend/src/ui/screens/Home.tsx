@@ -3,9 +3,6 @@
 // at the top says which (its title, code, board, who's in it, when you were last there), with
 // Resume, and a close button that stops it being your current game. It's information, not the main
 // action: after hours away you're more likely here to start something new.
-//
-// In dev mode (`npm run dev`) only, a section at the bottom replays a reported bid from the replay
-// line in a bidding feedback email.
 
 import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import CloseIcon from "@mui/icons-material/Close";

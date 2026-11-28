@@ -1,10 +1,11 @@
-// Deal sets for the evaluation harness (docs/HARNESS.md). Stage 1 tests the partnership's bidding
-// with the opponents silent, so a set holds deals where neither East nor West has a clear bid, and
-// the ideal contract is worked out over many layouts of East–West's cards that pass the same test.
+// Deal sets for the evaluation harness (docs/BOT.md, "Measuring the bots"). Stage 1 tests the
+// partnership's bidding with the opponents silent, so a set holds deals where neither East nor West
+// has a clear bid, and the ideal contract is worked out over many layouts of East–West's cards that
+// pass the same test.
 //
-// Everything here is frozen on purpose: the filter doesn't use the bot's bidder (so a bidding change
-// never changes the test), and the same definition always deals the same boards. Change the filter
-// or the dealing only with a new version number, which makes a new set.
+// Everything here is frozen on purpose: the filter doesn't use the bidding engine (so a bidding
+// change never changes the test), and the same definition always deals the same boards. Change the
+// filter or the dealing only with a new version number, which makes a new set.
 
 import { boardDealer, boardVulnerability, handToString, parsePbnDeal, randomDeal } from "../core/deal";
 import { hash, seeded } from "../core/random";
