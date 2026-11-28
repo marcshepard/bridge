@@ -50,6 +50,14 @@ describe("EPBot", () => {
     expect(epbot.bid(hand, "N", deal, [], both).call).not.toEqual(threeNt);
   });
 
+  it("overcalls their 1NT naturally when the card says Natural, by Multi-Landy by default", () => {
+    const spades = parseHand("AQJT85.K3.Q72.95");
+    const deal = { dealer: "N" as const, vul: "None" as const };
+    const natural = { NS: SAYC_DEFAULTS, EW: { ...SAYC_DEFAULTS, defenceToNt: "natural" as const } };
+    expect(epbot.bid(spades, "E", deal, calls("1NT"), natural).call).toEqual({ kind: "bid", level: 2, strain: "S" });
+    expect(epbot.bid(spades, "E", deal, calls("1NT"), both).call).toEqual({ kind: "bid", level: 2, strain: "D" });
+  });
+
   it("knows every convention the page's choices control", () => {
     const names = new Set(epbot.conventions("SAYC").map((c) => c.name));
     for (const name of CHOSEN_CONVENTIONS) expect(names, name).toContain(name);
@@ -70,6 +78,10 @@ describe("settings for EPBot", () => {
   it("sends only the choices that differ, a choice's other options off", () => {
     const c = epbotCard({ ...SAYC_DEFAULTS, blackwood: "rkc1430", splinters: false });
     expect(c).toEqual({ system: 1, conventions: { "Blackwood 0314": false, "Blackwood 1430": true, Splinter: false } });
+  });
+
+  it("plays natural overcalls of their 1NT as all three conventions off", () => {
+    expect(epbotCard({ ...SAYC_DEFAULTS, defenceToNt: "natural" }).conventions).toEqual({ "Multi-Landy": false, Landy: false, Cappelletti: false });
   });
 
   it("reads stored settings, dropping anything it doesn't know (such as our engine's old ones)", () => {

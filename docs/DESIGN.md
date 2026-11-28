@@ -564,7 +564,11 @@ SAYC as it comes. EPBot reads and chooses each call by the card of the side maki
 (`epbotCard` in `core/bidding/system.ts` turns a card into EPBot's system and conventions). The
 Bidding system page edits your card (from the avatar menu and the practice screen) or shows a
 game's two cards, read-only (from a bidding review); "Also played" lists the rest of what EPBot
-plays in that system.
+plays in that system, one per line under the page's headings, each tappable for what it means.
+EPBot gives only names, so the words are ours (`ui/conventionWords.ts`), written from what EPBot did
+with each convention on and off over 900 deals; a test checks every listed one has words. EPBot's
+card-play signals are left out (our card-play bots don't use them). "Over their 1NT: Natural" is all
+three of EPBot's 1NT defences turned off.
 
 ### Double dummy in the browser
 

@@ -12,8 +12,8 @@ export type SystemName = "SAYC" | "21GF";
 export type OneNtRange = "15-17" | "14-16" | "13-15" | "12-14";
 export type ThreeNtOpening = "balanced" | "gambling";
 export type BlackwoodStyle = "rkc0314" | "rkc1430";
-/** Over their 1NT: Multi-Landy (2♣ both majors, 2♦ one major), Landy (2♣ both majors) or Cappelletti. */
-export type DefenceToNt = "multiLandy" | "landy" | "cappelletti";
+/** Over their 1NT: Multi-Landy (2♣ both majors, 2♦ one major), Landy (2♣ both majors), Cappelletti, or natural. */
+export type DefenceToNt = "multiLandy" | "landy" | "cappelletti" | "natural";
 /** From AK, lead the ace or the king. */
 export type LeadFromAk = "A" | "K";
 /** From a long suit with no sequence: fourth best, or third best from an even number and lowest from an odd. */
@@ -121,7 +121,8 @@ const CONVENTIONS: { [K in keyof SystemSettings]?: SystemSettings[K] extends boo
   fourthSuitForcing: ["Fourth suit"],
   michaels: ["Michaels Cuebid"],
   unusualNt: ["Unusual 2NT"],
-  defenceToNt: { multiLandy: ["Multi-Landy"], landy: ["Landy"], cappelletti: ["Cappelletti"] },
+  // Natural is all three off: EPBot has no convention of that name.
+  defenceToNt: { multiLandy: ["Multi-Landy"], landy: ["Landy"], cappelletti: ["Cappelletti"], natural: [] },
   blackwood: { rkc0314: ["Blackwood 0314"], rkc1430: ["Blackwood 1430"] },
   gerber: ["Gerber"],
 };
@@ -219,12 +220,14 @@ export const SETTING_FIELDS: SettingField[] = [
 
   toggle("michaels", "Competition", "Michaels cuebid", "Bidding their suit at the two level: over a minor, both majors; over a major, the other major and a minor."),
   toggle("unusualNt", "Competition", "Unusual 2NT", "A jump to 2NT over their opening shows five-five in the two lowest unbid suits."),
-  choice("defenceToNt", "Competition", "Over their 1NT", [["multiLandy", "Multi-Landy"], ["landy", "Landy"], ["cappelletti", "Cappelletti"]], (s) =>
+  choice("defenceToNt", "Competition", "Over their 1NT", [["multiLandy", "Multi-Landy"], ["landy", "Landy"], ["cappelletti", "Cappelletti"], ["natural", "Natural"]], (s) =>
     s.defenceToNt === "multiLandy"
       ? "2♣ shows both majors; 2♦ one major; 2♥ and 2♠ hearts or spades with a minor; double for penalties."
       : s.defenceToNt === "landy"
         ? "2♣ shows both majors; other bids are natural; double for penalties."
-        : "2♣ shows a one-suited hand; 2♦ both majors; 2♥ and 2♠ that major and a minor; double for penalties.",
+        : s.defenceToNt === "cappelletti"
+          ? "2♣ shows a one-suited hand; 2♦ both majors; 2♥ and 2♠ that major and a minor; double for penalties."
+          : "Every suit bid is natural: a good suit of its own. There's no bid for two-suited hands; double for penalties.",
   ),
 
   choice("blackwood", "Slams", "Blackwood", [["rkc0314", "Roman Key Card 0314"], ["rkc1430", "Roman Key Card 1430"]], (s) =>

@@ -5,9 +5,12 @@
 // choices, and they're kept on this device for the games you start or join. A game's cards (from a
 // bidding review): read-only, the card each side of that game bids by.
 
-import { Alert, Box, Button, Stack, Switch, Typography } from "@mui/material";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { Alert, Box, Button, Collapse, Stack, Switch, Typography } from "@mui/material";
 import { type ReactNode, useMemo, useState } from "react";
 import { type SystemName, type SystemSettings, CHOSEN_CONVENTIONS, SETTING_FIELDS, defaultsFor, fieldValue, isDefault } from "../../core/bidding/system";
+import { CARD_PLAY_CONVENTIONS, CONVENTION_WORDS } from "../conventionWords";
 import { useBiddingEngine } from "../useBiddingEngine";
 import { SuitString } from "../controls/BridgeText";
 import { ChoiceGroup } from "../controls/ChoiceGroup";
@@ -158,16 +161,34 @@ export function BiddingSystemDialog(props: Props) {
 
 /**
  * Everything else the engine plays in this system, as it comes: not choices on this page, but worth
- * knowing (a bot partner plays them, and so do bot opponents).
+ * knowing (a bot partner plays them, and so do bot opponents). One per line under the page's
+ * headings; tapping one shows what it means. Card-play signals are left out: our card-play bots
+ * don't use EPBot's.
  */
 function AlsoPlayed({ system }: { system: SystemName }) {
   const { engine, failed } = useBiddingEngine();
-  const names = useMemo(() => {
+  const [open, setOpen] = useState<string | null>(null);
+  const groups = useMemo(() => {
+    let names: string[];
     try {
-      return engine?.conventions(system).filter((c) => c.on && !CHOSEN_CONVENTIONS.has(c.name)).map((c) => c.name) ?? null;
+      names = engine?.conventions(system).filter((c) => c.on && !CHOSEN_CONVENTIONS.has(c.name) && !CARD_PLAY_CONVENTIONS.has(c.name)).map((c) => c.name) ?? [];
     } catch {
       return null;
     }
+    if (!engine) return null;
+    // In the order they're written up (CONVENTION_WORDS), not EPBot's.
+    const rank = (n: string) => {
+      const i = Object.keys(CONVENTION_WORDS).indexOf(n);
+      return i < 0 ? Infinity : i;
+    };
+    names.sort((a, b) => rank(a) - rank(b));
+    const byGroup = new Map<string, string[]>();
+    for (const name of names) {
+      const g = CONVENTION_WORDS[name]?.group ?? "Other";
+      byGroup.set(g, [...(byGroup.get(g) ?? []), name]);
+    }
+    const order = ["Notrump openings", "Suit openings", "Responses", "Competition", "Slams", "Other"];
+    return order.filter((g) => byGroup.has(g)).map((g) => ({ group: g, names: byGroup.get(g)! }));
   }, [engine, system]);
   return (
     <Box component="section" sx={{ mb: 3 }} aria-label="Also played">
@@ -175,13 +196,43 @@ function AlsoPlayed({ system }: { system: SystemName }) {
         Also played
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        The bots also play these, in their standard form. They aren't choices here.
+        The bots also play these, in their standard form. They aren't choices here. Tap one to see what it means.
       </Typography>
-      {names ? (
-        <Typography>{names.join(" · ")}</Typography>
-      ) : (
-        <Typography color="text.secondary">{failed ? "The bidding bot couldn't load, so this list isn't available." : "Loading…"}</Typography>
-      )}
+      {!groups && <Typography color="text.secondary">{failed ? "The bidding bot couldn't load, so this list isn't available." : "Loading…"}</Typography>}
+      {groups?.map(({ group, names }) => (
+        <Box key={group} sx={{ mb: 1.5 }}>
+          <Typography variant="subtitle2" component="h4" color="text.secondary">
+            {group}
+          </Typography>
+          {names.map((name) => {
+            const w = CONVENTION_WORDS[name];
+            const shown = open === name;
+            const id = `convention-${name.replace(/[^A-Za-z0-9]/g, "-")}`;
+            return (
+              <Box key={name}>
+                <Button
+                  fullWidth
+                  onClick={() => setOpen(shown ? null : name)}
+                  aria-expanded={shown}
+                  aria-controls={id}
+                  endIcon={shown ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                  sx={{ justifyContent: "space-between", textAlign: "left", textTransform: "none", typography: "body1" }}
+                >
+                  {/* One span, so the button's spacing doesn't pull the suit symbols apart. */}
+                  <Box component="span">
+                    <SuitString text={w?.label ?? name} />
+                  </Box>
+                </Button>
+                <Collapse in={shown} id={id}>
+                  <Typography variant="body2" color="text.secondary" sx={{ px: 1, pb: 1 }}>
+                    <SuitString text={w?.words ?? "No description yet."} />
+                  </Typography>
+                </Collapse>
+              </Box>
+            );
+          })}
+        </Box>
+      ))}
     </Box>
   );
 }
