@@ -1,8 +1,7 @@
 // What the harness prints: a run's summary (against its baseline, when there is one) and one board
 // in full. Plain text for the terminal. Lower loss is better, so a negative change is an improvement.
 
-import { parseCall } from "../core/auction";
-import { callName } from "../core/bidding/sayc/common";
+import { callName, parseCall } from "../core/auction";
 import { parseContract } from "../core/contract";
 import { type Hand, type Seat, SEATS, SUITS, SUIT_SYMBOLS } from "../core/types";
 import { seeded } from "../core/random";

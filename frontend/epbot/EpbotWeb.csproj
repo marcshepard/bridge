@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- EPBot (Edward Piwowar's bidding engine, EPBotNET.dll) for the browser and Node, with a small
+       JavaScript interface of our own (Interop.cs). Built by scripts/epbot/build.sh into public/epbot. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishTrimmed>true</PublishTrimmed>
+    <WasmEnableWebcil>true</WasmEnableWebcil>
+    <CompressionEnabled>false</CompressionEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="EPBotNET"><HintPath>EPBotNET.dll</HintPath></Reference>
+    <TrimmerRootAssembly Include="EPBotNET" />
+  </ItemGroup>
+</Project>

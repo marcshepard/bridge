@@ -4,8 +4,10 @@
 import { Box, Link, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 import { SheetDialog } from "../controls/SheetDialog";
-import { FEEDBACK_EMAIL } from "../feedback";
 import { SafariShareStep } from "./SafariShareStep";
+
+/** Where feedback about the app goes (the help's "Send feedback"). */
+const FEEDBACK_EMAIL = "navia.apps@gmail.com";
 
 const LEARN_MORE = "https://en.wikipedia.org/wiki/Duplicate_bridge#Scoring";
 

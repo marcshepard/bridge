@@ -11,6 +11,7 @@ import { Alert, Box, Button, ButtonBase, Stack, Typography } from "@mui/material
 import { useEffect, useMemo, useState } from "react";
 import type { Call } from "../../core/auction";
 import { playContext } from "../../core/cardplay/context";
+import { useBiddingEngine } from "../useBiddingEngine";
 import type { CardGroup } from "../../core/cardplay/decide";
 import { type CardReview, type PlayMark, reviewCard } from "../../core/cardplay/review";
 import { decider } from "../../core/cardplay/sample";
@@ -62,7 +63,8 @@ export function PlayReview({ board, contract, calls, cards, seat, names, bots, s
   const { declarer } = contract;
   const trump = contract.contract.strain;
   const dummy = dummyOf(declarer);
-  const ctx = useMemo(() => playContext({ dealer: board.dealer, vul: board.vul }, calls, systems), [board, calls, systems]);
+  const { engine } = useBiddingEngine();
+  const ctx = useMemo(() => playContext(engine, { dealer: board.dealer, vul: board.vul }, board.hands, calls, systems), [board, calls, systems, engine]);
   // The position before each card, and the play as a whole.
   const states = useMemo(() => cards.map((_, i) => replay(board.hands, trump, declarer, cards.slice(0, i))), [board, trump, declarer, cards]);
   const whole = useMemo(() => replay(board.hands, trump, declarer, cards), [board, trump, declarer, cards]);

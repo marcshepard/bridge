@@ -10,7 +10,7 @@
 // looks at the real hidden hands.
 
 import { type Shown, meetsQuality } from "../bidding/model";
-import { adjustedPoints, evaluate } from "../bidding/evaluate";
+import { adjustedPoints, evaluate } from "../evaluate";
 import type { SystemSettings } from "../bidding/system";
 import { cardingWeight } from "./inference";
 import { type Card, type PlayState, currentTrick, dummyOf } from "../play";

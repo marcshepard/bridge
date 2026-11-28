@@ -17,7 +17,7 @@ import {
   tally,
   toStored,
 } from "./session";
-import { SAYC_DEFAULTS } from "../core/bidding/system";
+import { SAYC_DEFAULTS, type SystemSettings } from "../core/bidding/system";
 import type { Seat } from "../core/types";
 
 const game = parseGameFile(
@@ -117,7 +117,7 @@ describe("sessions", () => {
 });
 
 describe("tableSystems", () => {
-  const mine = { ...SAYC_DEFAULTS, oneNtMin: 16, oneNtMax: 18 };
+  const mine: SystemSettings = { ...SAYC_DEFAULTS, oneNt: "14-16" };
   const player = (slot: number, seat: Seat, o: { isBot?: boolean; isCreator?: boolean; system?: typeof mine | null } = {}) => ({
     slot,
     seat,

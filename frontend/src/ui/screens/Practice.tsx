@@ -12,6 +12,7 @@ import { fileToGameFile } from "../../providers/importFile";
 import { randomGameFile } from "../../providers/randomGame";
 import type { Game } from "../../providers/types";
 import { games } from "../../services";
+import { cardWords } from "../components/BiddingSystemDialog";
 import { GameFileUpload } from "../components/GameFileUpload";
 import { ChoiceGroup } from "../controls/ChoiceGroup";
 import { SheetDialog } from "../controls/SheetDialog";
@@ -146,9 +147,9 @@ export function Practice({ open, name, onClose, onCreated, system, onSystem }: P
               <Typography variant="subtitle1" component="span" sx={{ display: "block", fontWeight: "fontWeightBold" }}>
                 Configure bidding system
               </Typography>
-              {!isDefault(system) && (
+              {(system.system !== "SAYC" || !isDefault(system)) && (
                 <Typography variant="caption" component="span" color="text.secondary" sx={{ display: "block" }}>
-                  With your changes
+                  {cardWords(system)}
                 </Typography>
               )}
             </Box>

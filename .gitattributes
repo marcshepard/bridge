@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# EPBot built for the browser: committed exactly as built (the .NET runtime checks file hashes).
+frontend/public/epbot/** -text

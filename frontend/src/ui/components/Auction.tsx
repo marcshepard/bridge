@@ -16,12 +16,10 @@ import { relationTag, seatWithRelation } from "../labels";
 const COLUMNS: readonly Seat[] = ["W", "N", "E", "S"];
 
 /** A mark on a call in the review. */
-export type CallMark = "differs" | "hard" | "norule";
+export type CallMark = "differs";
 
 export const CALL_MARKS: Record<CallMark, { symbol: string; color: string; words: string }> = {
   differs: { symbol: "≠", color: "warning.main", words: "the bot would have bid differently" },
-  hard: { symbol: "?", color: "info.main", words: "a close call: the bot would have bid differently" },
-  norule: { symbol: "!", color: "error.main", words: "no rule covers this yet" },
 };
 
 interface Props {
@@ -149,7 +147,7 @@ function Mark({ mark }: { mark: CallMark }) {
 
 /** What the marks mean, under the table. Only the marks that appear. */
 export function MarkLegend({ marks }: { marks: CallMark[] }) {
-  const shown = (["differs", "hard", "norule"] as CallMark[]).filter((m) => marks.includes(m));
+  const shown = (["differs"] as CallMark[]).filter((m) => marks.includes(m));
   if (shown.length === 0) return null;
   return (
     <Box sx={{ display: "grid", gap: 0.5, mt: 1 }}>

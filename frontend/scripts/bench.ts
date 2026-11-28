@@ -1,6 +1,7 @@
-// The evaluation harness (docs/HARNESS.md), stage 1: the bots' bidding with the opponents silent,
-// scored against the ideal contract for North–South's two hands.
+// The bots' evaluation harness (docs/BOT.md, "Measuring the bots"): the bots' bidding (EPBot),
+// scored double dummy.
 //
+// Stage 1, bidding with the opponents silent, scored against the ideal contract for North–South:
 //   npm run bench -- build <set> [--deals 1000 --seed 1 --layouts 50]   deal a set and solve its layouts (once)
 //   npm run bench -- run <set> [--label "what changed"]                 bid every deal, compare with the baseline
 //   npm run bench -- run <set> --card blackwood=rkc1430                 the same with settings changed from the SAYC defaults
@@ -9,14 +10,10 @@
 //   npm run bench -- show <run> --board <n>                             one board in full
 //   npm run bench -- list                                               sets, baselines and runs
 //
-// The weak-opening experiment (stage 2): a variant card for the side with a weak two or preempt hand.
+// Competitive bidding: our side against the opponents' weak twos and preempts, scored against par.
 //   npm run bench -- weak-build <set> [--deals 1500 --seed 101]         deal a set and solve each deal (once)
-//   npm run bench -- weak-run <set> --card weakTwoSuit=decent           IMPs for the variant against the base
-//   npm run bench -- weak-run <set> --base k=v --card k=v               a base other than SAYC
-//   npm run bench -- weak-show <run> --board <n>                        one board in full, both auctions
-//   npm run bench -- weak-defence <set> [--card k=v]                    our bidding against their weak openings (3+ HCP suits), against par
+//   npm run bench -- weak-defence <set> [--card k=v]                    bid every deal, compare with the set's baseline
 //   npm run bench -- weak-defence-baseline <set> [<run>]                make a defence run (default: the latest) the set's baseline
-//   npm run bench -- weak-defence <set> --simulate [--scoring matchpoints]   our hard calls by simulation (IMPs by default; slow)
 //
 // A run can be named by its id, or as "latest" or "baseline" (with --set when there's more than
 // one set). Options for run and compare: --top <n> boards to list (10), --changed (list every
@@ -25,8 +22,8 @@
 // Set definitions and baselines are kept in bench/ (committed). The dealt boards, solved layouts and
 // run files are in bench/.cache/ (not committed; rebuilt exactly from the definitions).
 //
-// Run from frontend/. Bundled with rolldown first, like the bidding report. Building a set's cache
-// uses worker threads, one copy of the double-dummy solver each.
+// Run from frontend/. Bundled with rolldown first. Building a set's cache uses worker threads, one
+// copy of the double-dummy solver each; the bidding runs on the main thread (EPBot is fast).
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -35,12 +32,12 @@ import { resolve } from "node:path";
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
 import { type BenchDeal, type SetDefinition, DEFAULT_SET, dealSet, ewLayouts, handsOf } from "../src/bench/deals";
 import { encodeTricks } from "../src/bench/ideal";
-import { type RunFile, boardText, bootstrapCi, summary } from "../src/bench/report";
+import { type RunFile, boardText, summary } from "../src/bench/report";
 import { type BoardResult, runBoard } from "../src/bench/stage1";
 import { SyncSolver } from "../src/dds/syncSolver";
 import { SAYC_DEFAULTS, type SystemSettings } from "../src/core/bidding/system";
-import { BOT_SIMULATION } from "../src/core/bidding/bidder";
-import { type DefenceRunFile, type JudgmentBoard, type WeakBoard, type WeakDeal, type WeakRunFile, type WeakSetDefinition, DEFAULT_WEAK_SET, defenceSummary, encodeTable, runDefenceBoard, runDefenceBoardSimulated, runJudgmentBoard, runWeakBoard, runWeakBoardSimulated, weakBoardText, weakDealSet, weakSummary } from "../src/bench/weak";
+import { type DefenceRunFile, type WeakDeal, type WeakSetDefinition, DEFAULT_WEAK_SET, defenceSummary, encodeTable, runDefenceBoard, weakDealSet } from "../src/bench/weak";
+import { epbotFromDisk } from "../src/epbot/node";
 
 interface Cache {
   definition: SetDefinition;
@@ -68,21 +65,6 @@ interface WeakCache {
 
 interface TableJob {
   table: WeakDeal;
-}
-
-/** A judgment-check board: the new simulation options against the old, at two tables. */
-interface JudgmentJob {
-  judgment: { deal: WeakDeal; code: string; card: SystemSettings };
-}
-
-/** A weak-run board with the defending side simulating. */
-interface WeakJob {
-  weak: { deal: WeakDeal; code: string; base: SystemSettings; variant: SystemSettings };
-}
-
-/** A defence board with our hard calls decided by simulation (slow, so spread over the workers). */
-interface DefenceJob {
-  defence: { deal: WeakDeal; code: string; preemptors: SystemSettings; defenders: SystemSettings; scoring: "imps" | "matchpoints"; judgment: boolean; continueAuction: boolean };
 }
 
 // ---- Files ------------------------------------------------------------------------------------
@@ -163,14 +145,8 @@ async function main() {
       return list();
     case "weak-build":
       return void (await weakBuild(need(rest[0], "the set's name"), args));
-    case "weak-run":
-      return weakRun(need(rest[0], "the set's name"), args);
-    case "weak-show":
-      return weakShow(need(rest[0], "a run"), args);
     case "weak-defence":
       return weakDefence(need(rest[0], "the set's name"), args);
-    case "judgment-check":
-      return judgmentCheck(need(rest[0], "the set's name"), args);
     case "weak-defence-baseline":
       return weakDefenceBaseline(need(rest[0], "the set's name"), rest[1]);
     default:
@@ -178,8 +154,9 @@ async function main() {
   }
 }
 
-const USAGE = `The bots' evaluation harness (docs/HARNESS.md), stage 1: bidding with the opponents silent.
+const USAGE = `The bots' evaluation harness (docs/BOT.md, "Measuring the bots").
 
+Stage 1: bidding with the opponents silent, against the ideal contract for North–South.
   npm run bench -- build <set> [--deals 1000 --seed 1 --layouts 50]   deal a set and solve its layouts (once)
   npm run bench -- run <set> [--label "what changed"]                 bid every deal, compare with the baseline
   npm run bench -- run <set> --card blackwood=rkc1430                 the same with settings changed from the SAYC defaults
@@ -188,16 +165,10 @@ const USAGE = `The bots' evaluation harness (docs/HARNESS.md), stage 1: bidding 
   npm run bench -- show <run> --board <n>                             one board in full
   npm run bench -- list                                               sets, baselines and runs
 
-The weak-opening experiment (stage 2): a variant card for the side with a weak two or preempt hand.
+Competitive bidding: against the opponents' weak twos and preempts, against par.
   npm run bench -- weak-build <set> [--deals 1500 --seed 101]         deal a set and solve each deal (once)
-  npm run bench -- weak-run <set> --card weakTwoSuit=decent           IMPs for the variant against the base
-  npm run bench -- weak-run <set> --base k=v --card k=v               a base other than SAYC
-  npm run bench -- weak-show <run> --board <n>                        one board in full, both auctions
-  npm run bench -- weak-defence <set> [--card k=v]                    our bidding against their weak openings (3+ HCP suits), against par
+  npm run bench -- weak-defence <set> [--card k=v]                    bid every deal, compare with the set's baseline
   npm run bench -- weak-defence-baseline <set> [<run>]                make a defence run (default: the latest) the set's baseline
-  npm run bench -- weak-defence <set> --simulate [--scoring matchpoints]   our hard calls by simulation (IMPs by default; slow)
-  npm run bench -- weak-build <set> --filter 0 --deals 3000 --seed 303   a set of ordinary deals (no filter)
-  npm run bench -- judgment-check <set>                               today's simulation against the old, as a teams match
 
 A run is named by its id, or "latest" or "baseline" (add --set <name> when there's more than one set).
 For run and compare: --top <n> boards to list (10), --changed to list every changed board,
@@ -305,7 +276,8 @@ async function run(set: string, args: Args) {
   const started = Date.now();
   const card = parseCard(args.str("card"));
   const settings = { ...SAYC_DEFAULTS, ...card } as SystemSettings;
-  const boards: BoardResult[] = cache.deals.map((d, i) => runBoard(d, cache.layouts[i]!, true, settings));
+  const engine = await epbotFromDisk();
+  const boards: BoardResult[] = cache.deals.map((d, i) => runBoard(engine, d, cache.layouts[i]!, true, settings));
   const now = new Date();
   const result: RunFile = {
     id: `${set}-${stamp(now)}`,
@@ -415,7 +387,7 @@ function list() {
   }
 }
 
-// ---- The weak-opening experiment ----------------------------------------------------------------
+// ---- Competitive bidding: the weak-opening sets ----------------------------------------------------------------
 
 const weakCachePath = (set: string) => resolve(CACHE, `weak-${set}.json`);
 
@@ -468,54 +440,13 @@ async function weakBuild(set: string, args: Args): Promise<WeakCache> {
   return cache;
 }
 
-async function weakRun(set: string, args: Args) {
-  const cache = await weakBuild(set, args);
-  const started = Date.now();
-  const baseCard = parseCard(args.str("base"));
-  const variantCard = parseCard(args.str("card"));
-  if (Object.keys(variantCard).length === 0) throw new Error("Give the variant with --card (for example --card weakTwoSuit=decent).");
-  const base = { ...SAYC_DEFAULTS, ...baseCard } as SystemSettings;
-  const variant = { ...base, ...variantCard } as SystemSettings;
-  const simulate = args.flags.has("simulate");
-  const boards = simulate
-    ? await onWorkers<WeakJob, WeakBoard>(cache.deals.map((d, i) => ({ weak: { deal: d, code: cache.tables[i]!, base, variant } })), args)
-    : cache.deals.map((d, i) => runWeakBoard(d, cache.tables[i]!, base, variant));
-  const now = new Date();
-  const result: WeakRunFile = {
-    id: `weak-${set}-${stamp(now)}`,
-    set,
-    label: args.str("label") ?? "",
-    commit: git("rev-parse", "--short", "HEAD") || "unknown",
-    dirty: git("status", "--porcelain", "--", ":/", ":(exclude,top)frontend/bench").length > 0,
-    createdAt: now.toISOString(),
-    ms: Date.now() - started,
-    base: { ...baseCard, ...(simulate && { defenceSimulation: "imps with judgment, auction continued" }) },
-    variant: variantCard,
-    boards,
-  };
-  writeJson(runPath(result.id), result, true);
-  console.log(weakSummary(result, args.num("top", 10)));
-}
-
-function weakShow(ref: string, args: Args) {
-  const id = ref === "latest" ? runIds("weak").at(-1) : ref;
-  if (!id || !existsSync(runPath(id))) throw new Error(`No weak run called "${ref}".`);
-  const r = readJson<WeakRunFile>(runPath(id), null as never);
-  const cache = readJson<WeakCache | null>(weakCachePath(r.set), null);
-  const n = args.num("board", 0);
-  const deal = cache?.deals.find((d) => d.id === n);
-  const board = r.boards.find((b) => b.id === n);
-  if (!deal || !board) throw new Error(`Give a board of set "${r.set}" with --board.`);
-  console.log(weakBoardText(deal, board));
-}
-
-/** The preempting side's card for the defence runs: weak twos and preempts with 3+ HCP in the suit. */
-const DEFENCE_PREEMPTORS = { weakTwoSuit: "hcp3", preemptSuit: "hcp3" } as const;
+/** The preempting side's card for the defence runs: SAYC as it comes. */
+const DEFENCE_PREEMPTORS = {} as const;
 const WEAK_BASELINES_FILE = resolve(BENCH, "weak-baselines.json");
 const readWeakBaselines = () => readJson<Record<string, DefenceRunFile>>(WEAK_BASELINES_FILE, {});
 /**
- * A defence baseline per set, preempting side's card and simulation mode: "weak-dev", "weak-dev,
- * weakTwoSuit=good,…", "weak-dev | simulation imps with judgment, auction continued".
+ * A defence baseline per set and preempting side's card: "weak-dev", "weak-dev, weakTwos=false". (Keys
+ * with "| simulation …" are from our own engine, before EPBot, kept for the record.)
  */
 const defenceKey = (set: string, preemptors: Record<string, unknown>, simulation?: unknown) => {
   const extra = Object.entries(preemptors).filter(([k, v]) => (DEFENCE_PREEMPTORS as Record<string, unknown>)[k] !== v);
@@ -530,11 +461,8 @@ async function weakDefence(set: string, args: Args) {
   const defenderCard = parseCard(args.str("card"));
   const preemptors = { ...SAYC_DEFAULTS, ...preemptorCard } as SystemSettings;
   const defenders = { ...SAYC_DEFAULTS, ...defenderCard } as SystemSettings;
-  const simulate = args.flags.has("simulate");
-  const scoring = args.str("scoring") === "matchpoints" ? "matchpoints" : "imps";
-  const boards = simulate
-    ? await simulateDefence(cache, preemptors, defenders, scoring, args)
-    : cache.deals.map((d, i) => runDefenceBoard(d, cache.tables[i]!, preemptors, defenders));
+  const engine = await epbotFromDisk();
+  const boards = cache.deals.map((d, i) => runDefenceBoard(engine, d, cache.tables[i]!, preemptors, defenders));
   const now = new Date();
   const result: DefenceRunFile = {
     id: `defence-${set}-${stamp(now)}`,
@@ -545,105 +473,11 @@ async function weakDefence(set: string, args: Args) {
     createdAt: now.toISOString(),
     ms: Date.now() - started,
     preemptors: preemptorCard,
-    defenders: { ...defenderCard, ...(simulate && { simulation: scoring + (args.flags.has("judgment") ? " with judgment" : "") + (args.flags.has("continue") ? ", auction continued" : "") }) },
+    defenders: defenderCard,
     boards,
   };
   writeJson(runPath(result.id), result, true);
   console.log(defenceSummary(result, readWeakBaselines()[defenceKey(set, preemptorCard, result.defenders.simulation)] ?? null, args.num("top", 10)));
-}
-
-/**
- * Today's simulation (BOT_SIMULATION: IMPs, judgment, the auction continued) against the old
- * (matchpoints, only the calls the rules flag), on a set of ordinary deals (built with --filter 0):
- * a teams match, the new options North–South at one table and East–West at the other.
- */
-async function judgmentCheck(set: string, args: Args) {
-  const cache = await weakBuild(set, args);
-  const card = { ...SAYC_DEFAULTS, ...parseCard(args.str("card")) } as SystemSettings;
-  const boards = await onWorkers<JudgmentJob, JudgmentBoard>(cache.deals.map((d, i) => ({ judgment: { deal: d, code: cache.tables[i]!, card } })), args);
-  const report = (name: string, bs: JudgmentBoard[]) => {
-    const ci = bootstrapCi(bs.map((b) => b.imps));
-    const m = bs.reduce((a, b) => a + b.imps, 0) / Math.max(1, bs.length);
-    const verdict = ci[0] > 0 ? "the new options gain" : ci[1] < 0 ? "the new options lose" : "no clear difference";
-    console.log(`  ${name.padEnd(28)} ${String(bs.length).padStart(5)} boards  ${(m >= 0 ? "+" : "") + m.toFixed(2)} IMPs per board  (${ci[0].toFixed(2)} to ${ci[1].toFixed(2)})  ${verdict}`);
-  };
-  console.log(`Judgment check on set ${set}: today's simulation against the old, IMPs per board for today's`);
-  report("All boards", boards);
-  report("Contested (both sides bid)", boards.filter((b) => b.contested));
-  report("Boards that differ", boards.filter((b) => b.tables[0].auction !== b.tables[1].auction || b.imps !== 0));
-  const top = [...boards].sort((a, b) => Math.abs(b.imps) - Math.abs(a.imps)).slice(0, args.num("top", 10));
-  console.log("Biggest swings (table 1: today's North–South; table 2: today's East–West)");
-  for (const b of top) console.log(`  Board ${String(b.id).padStart(4)}  ${(b.imps >= 0 ? "+" : "") + b.imps} IMPs  ${b.tables[0].contract} ${b.tables[0].declarer ?? ""} | ${b.tables[1].contract} ${b.tables[1].declarer ?? ""}`);
-  writeJson(runPath(`judgment-${set}-${stamp(new Date())}`), { set, commit: git("rev-parse", "--short", "HEAD"), boards }, true);
-}
-
-/** Jobs on the worker threads (each with its own solver), results in the jobs' order. */
-async function onWorkers<J, R>(jobs: J[], args: Args): Promise<R[]> {
-  const threads = Math.max(1, Math.min(args.num("threads", availableParallelism() - 2), jobs.length));
-  const started = Date.now();
-  const out = new Array<R>(jobs.length);
-  let finished = 0;
-  await new Promise<void>((done, fail) => {
-    let next = 0;
-    const workers = Array.from({ length: threads }, () => new Worker(new URL(import.meta.url)));
-    const send = (w: Worker) => {
-      if (next < jobs.length) {
-        const i = next++;
-        w.once("message", (m: { result: R }) => {
-          out[i] = m.result;
-          finished++;
-          if (finished % 25 === 0 || finished === jobs.length) {
-            const secs = (Date.now() - started) / 1000;
-            process.stdout.write(`\r  ${finished} of ${jobs.length}, about ${Math.round((secs / finished) * (jobs.length - finished))} s to go   `);
-          }
-          if (finished === jobs.length) {
-            process.stdout.write("\n");
-            void Promise.all(workers.map((x) => x.terminate())).then(() => done());
-          } else send(w);
-        });
-        w.postMessage(jobs[i]);
-      }
-    };
-    for (const w of workers) {
-      w.on("error", fail);
-      send(w);
-    }
-  });
-  return out;
-}
-
-/** Our side's hard calls by simulation: each board on a worker with its own solver. */
-async function simulateDefence(cache: WeakCache, preemptors: SystemSettings, defenders: SystemSettings, scoring: "imps" | "matchpoints", args: Args) {
-  const threads = Math.max(1, Math.min(args.num("threads", availableParallelism() - 2), cache.deals.length));
-  const started = Date.now();
-  const out = new Map<number, ReturnType<typeof runDefenceBoard>>();
-  await new Promise<void>((done, fail) => {
-    let next = 0;
-    const workers = Array.from({ length: threads }, () => new Worker(new URL(import.meta.url)));
-    const send = (w: Worker) => {
-      if (next < cache.deals.length) {
-        const i = next++;
-        w.postMessage({ defence: { deal: cache.deals[i]!, code: cache.tables[i]!, preemptors, defenders, scoring, judgment: args.flags.has("judgment"), continueAuction: args.flags.has("continue") } } satisfies DefenceJob);
-      }
-    };
-    for (const w of workers) {
-      w.on("error", fail);
-      w.on("message", (m: { board: ReturnType<typeof runDefenceBoard> }) => {
-        out.set(m.board.id, m.board);
-        const n = out.size;
-        if (n % 25 === 0 || n === cache.deals.length) {
-          const secs = (Date.now() - started) / 1000;
-          process.stdout.write(`\r  ${n} of ${cache.deals.length} boards, about ${Math.round((secs / n) * (cache.deals.length - n))} s to go   `);
-        }
-        if (n === cache.deals.length) {
-          process.stdout.write("\n");
-          void Promise.all(workers.map((x) => x.terminate())).then(() => done());
-        } else send(w);
-      });
-      send(w);
-    }
-  });
-  return cache.deals.map((d) => out.get(d.id)!);
 }
 
 /** The latest defence run on a set (or the one named) becomes the baseline for its preempting side's card. */
@@ -667,22 +501,7 @@ function weakDefenceBaseline(set: string, ref?: string) {
 if (!isMainThread) {
   // A worker: solve every layout of each deal it's sent.
   const solver = new SyncSolver();
-  parentPort!.on("message", async (job: LayoutJob | TableJob | DefenceJob | WeakJob | JudgmentJob) => {
-    if ("judgment" in job) {
-      const { deal, code, card } = job.judgment;
-      parentPort!.postMessage({ result: await runJudgmentBoard(deal, code, card, solver, BOT_SIMULATION) });
-      return;
-    }
-    if ("weak" in job) {
-      const { deal, code, base, variant } = job.weak;
-      parentPort!.postMessage({ result: await runWeakBoardSimulated(deal, code, base, variant, solver, { scoring: "imps", judgment: true, continueAuction: true }) });
-      return;
-    }
-    if ("defence" in job) {
-      const { deal, code, preemptors, defenders, scoring, judgment, continueAuction } = job.defence;
-      parentPort!.postMessage({ board: await runDefenceBoardSimulated(deal, code, preemptors, defenders, solver, { scoring, judgment, continueAuction }) });
-      return;
-    }
+  parentPort!.on("message", async (job: LayoutJob | TableJob) => {
     if ("table" in job) {
       parentPort!.postMessage({ id: job.table.id, table: encodeTable(await solver.table(handsOf(job.table))) });
       return;

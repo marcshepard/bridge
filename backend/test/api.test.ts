@@ -656,14 +656,14 @@ describe("bidding practice", () => {
 
 describe("bidding systems", () => {
   it("keeps each player's card, checked, and shows it in the snapshot", async () => {
-    const created = await api<JoinedResponse>("POST", "/events", { name: "Marc", game, startBoard: 1, mode: "devices", system: { oneNtMin: 16, oneNtMax: 18, weakTwos: false } });
+    const created = await api<JoinedResponse>("POST", "/events", { name: "Marc", game, startBoard: 1, mode: "devices", system: { system: "21GF", oneNt: "14-16", weakTwos: false } });
     const { code } = created.json;
-    // Ann sends a card with a choice the rules don't allow: it's dropped.
-    await api("POST", `/events/${code}/players`, { name: "Ann", system: { negativeDoublesThrough: "9S", michaels: false } });
+    // Ann sends a card with a choice that isn't allowed: it's dropped.
+    await api("POST", `/events/${code}/players`, { name: "Ann", system: { oneNt: "16-18", michaels: false } });
     await api("POST", `/events/${code}/players`, { name: "Bob" }); // no card: SAYC as it comes
     const players = (await api<EventSnapshot>("GET", `/events/${code}`)).json.players;
-    expect(players[0]!.system).toMatchObject({ oneNtMin: 16, oneNtMax: 18, weakTwos: false });
-    expect(players[1]!.system).toMatchObject({ negativeDoublesThrough: "2S", michaels: false });
+    expect(players[0]!.system).toMatchObject({ system: "21GF", oneNt: "14-16", weakTwos: false, bergen: false });
+    expect(players[1]!.system).toMatchObject({ system: "SAYC", oneNt: "15-17", michaels: false });
     expect(players[2]!.system).toBeNull();
   });
 

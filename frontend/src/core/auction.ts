@@ -11,6 +11,18 @@ export type Call =
   | { kind: "double" }
   | { kind: "redouble" };
 
+const SUIT_SYMBOL: Record<Strain, string> = { C: "♣", D: "♦", H: "♥", S: "♠", NT: "NT" };
+
+/** In words for a player: "1♠", "3NT", "Pass", "Double", "Redouble". */
+export function callName(c: Call): string {
+  if (c.kind === "pass") return "Pass";
+  if (c.kind === "double") return "Double";
+  if (c.kind === "redouble") return "Redouble";
+  return `${c.level}${SUIT_SYMBOL[c.strain]}`;
+}
+
+export const sameCall = (a: Call, b: Call) => callCode(a) === callCode(b);
+
 /** Compact form, as stored and sent: "1H", "3NT", "PASS", "X", "XX". */
 export function callCode(call: Call): string {
   switch (call.kind) {

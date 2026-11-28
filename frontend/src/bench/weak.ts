@@ -1,17 +1,13 @@
-// The weak-opening experiment (docs/HARNESS.md, stage 2): how strict should a weak two's or a
-// three-level preempt's suit be? A set holds deals where the first player to open in seats one to
-// three has a weak-two or preempt hand by the loosest standard tested. Each deal is bid twice, with
-// the opponents bidding normally both times: once with the preempting side on the base card and once
-// on the variant. Both contracts are scored on the deal's own double-dummy tricks, and the difference
-// is in IMPs for the preempting side. Same deal, same opponents, so only the change in the rules shows.
+// Competitive bidding (docs/BOT.md, "Measuring the bots"): deals where the first player to open in
+// seats one to three has a weak two or a three-level preempt, bid by the bots with both sides
+// bidding, and scored for the side facing the weak hand against par (the result if both sides bid
+// perfectly, double dummy).
 //
 // The filter is frozen and doesn't use the bidder, so a bidding change never changes the set. Change
 // it only with a new version number, which makes a new set.
 
-import { type Call, auctionResult, callCode, isAuctionOver } from "../core/auction";
-import { type Decision, decide, decideWithSimulation, positionAt } from "../core/bidding/bidder";
-import type { SimulationOptions } from "../core/bidding/simulate";
-import type { DoubleDummySolver } from "../core/doubleDummy";
+import { auctionResult, callCode } from "../core/auction";
+import { type BiddingEngine, type ReadCall, botAuction } from "../core/bidding/engine";
 import type { SystemSettings } from "../core/bidding/system";
 import { contractCode } from "../core/contract";
 import { boardDealer, boardVulnerability, randomDeal } from "../core/deal";
@@ -19,7 +15,7 @@ import type { DoubleDummyTable } from "../core/doubleDummy";
 import { imps } from "../core/imps";
 import { seeded } from "../core/random";
 import { scoreResult } from "../core/scoring";
-import { type Hand, type Seat, type Strain, type Suit, type Vulnerability, SEATS, SUITS, SUIT_SYMBOLS } from "../core/types";
+import { type Hand, type Seat, type Strain, type Suit, type Vulnerability, SEATS, SUITS } from "../core/types";
 import { type BenchDeal, handsOf, toPbn } from "./deals";
 import { bootstrapCi } from "./report";
 
@@ -107,17 +103,8 @@ export function tableTricks(code: string, declarer: Seat, strain: Strain): numbe
 }
 
 /** The auction with each side bidding by its own card. */
-export function sidedAuction(hands: Record<Seat, Hand>, deal: Pick<BenchDeal, "dealer" | "vul">, cards: { NS: SystemSettings; EW: SystemSettings }): Decision[] {
-  const out: Decision[] = [];
-  const calls: Call[] = [];
-  for (let i = 0; i < 80 && !isAuctionOver(calls); i++) {
-    const seat = SEATS[(SEATS.indexOf(deal.dealer) + calls.length) % 4]!;
-    // Both cards: each call is read by its maker's card, as the opponents' convention card tells you.
-    const d = decide(positionAt(deal, calls, cards), hands[seat]);
-    out.push(d);
-    calls.push(d.call);
-  }
-  return out;
+export function sidedAuction(engine: BiddingEngine, hands: Record<Seat, Hand>, deal: Pick<BenchDeal, "dealer" | "vul">, cards: { NS: SystemSettings; EW: SystemSettings }): ReadCall[] {
+  return botAuction(engine, hands, deal, cards);
 }
 
 /** One of the two auctions on a board, scored for the preempting side. */
@@ -133,20 +120,10 @@ export interface WeakTable {
   reasons: string[];
 }
 
-export interface WeakBoard {
-  id: number;
-  preemptor: Seat;
-  base: WeakTable;
-  variant: WeakTable;
-  /** IMPs for the preempting side, the variant against the base (positive: the variant gained). */
-  imps: number;
-  tags: string[];
-}
-
 const sideOf = (seat: Seat) => (seat === "N" || seat === "S" ? "NS" : "EW");
 const vulnerable = (vul: Vulnerability, side: "NS" | "EW") => vul === "Both" || vul === side;
 
-function table(deal: WeakDeal, code: string, decisions: Decision[]): WeakTable {
+function table(deal: WeakDeal, code: string, decisions: ReadCall[]): WeakTable {
   const calls = decisions.map((d) => d.call);
   const end = auctionResult(deal.dealer, calls);
   const contract = end?.contract ?? null;
@@ -159,67 +136,8 @@ function table(deal: WeakDeal, code: string, decisions: Decision[]): WeakTable {
     declarer,
     score: sideOf(deal.preemptor) === "NS" ? ns : -ns,
     opening: callCode(calls[offset] ?? { kind: "pass" }),
-    reasons: decisions.map((d) => d.reason),
+    reasons: decisions.map((d) => d.meaning),
   };
-}
-
-/** Bid one board both ways and score it. */
-export function runWeakBoard(deal: WeakDeal, code: string, base: SystemSettings, variant: SystemSettings): WeakBoard {
-  const hands = handsOf(deal);
-  const side = sideOf(deal.preemptor);
-  const b = table(deal, code, sidedAuction(hands, deal, { NS: base, EW: base }));
-  const v = table(deal, code, sidedAuction(hands, deal, side === "NS" ? { NS: variant, EW: base } : { NS: base, EW: variant }));
-  return weakBoardFrom(deal, b, v);
-}
-
-function weakBoardFrom(deal: WeakDeal, b: WeakTable, v: WeakTable): WeakBoard {
-  const hands = handsOf(deal);
-  const side = sideOf(deal.preemptor);
-  const kind = weakKind(hands[deal.preemptor])!;
-  const seat = (SEATS.indexOf(deal.preemptor) - SEATS.indexOf(deal.dealer) + 4) % 4;
-  const change =
-    b.opening === v.opening ? (b.auction === v.auction ? "Same auction" : "Same opening, different auction") : b.opening === "PASS" ? "Opened only with the variant" : v.opening === "PASS" ? "Opened only with the base" : "Different opening";
-  return {
-    id: deal.id,
-    preemptor: deal.preemptor,
-    base: b,
-    variant: v,
-    imps: imps(v.score - b.score),
-    tags: [
-      kind.kind === "two" ? `Weak two hand in ${SUIT_SYMBOLS[kind.suit]}` : "Three-level preempt hand",
-      vulnerable(deal.vul, side) ? "Preemptor vulnerable" : "Preemptor not vulnerable",
-      ["First seat", "Second seat", "Third seat"][seat]!,
-      change,
-    ],
-  };
-}
-
-/**
- * The same paired comparison with the defending side simulating its hard and judgment calls, as the
- * bots play; the preempting side bids by its rules (the variant or the base).
- */
-export async function runWeakBoardSimulated(deal: WeakDeal, code: string, base: SystemSettings, variant: SystemSettings, solver: DoubleDummySolver, options: SimulationOptions): Promise<WeakBoard> {
-  const hands = handsOf(deal);
-  const side = sideOf(deal.preemptor);
-  const defenders = side === "NS" ? "EW" : "NS";
-  const b = table(deal, code, (await simulatedAuction(hands, deal, { NS: base, EW: base }, defenders, solver, options)).decisions);
-  const cards = side === "NS" ? { NS: variant, EW: base } : { NS: base, EW: variant };
-  const v = table(deal, code, (await simulatedAuction(hands, deal, cards, defenders, solver, options)).decisions);
-  return weakBoardFrom(deal, b, v);
-}
-
-export interface WeakRunFile {
-  id: string;
-  set: string;
-  label: string;
-  commit: string;
-  dirty: boolean;
-  createdAt: string;
-  ms: number;
-  /** Settings changed from SAYC for both sides (the base), and for the preempting side (the variant). */
-  base: Record<string, string | number | boolean>;
-  variant: Record<string, string | number | boolean>;
-  boards: WeakBoard[];
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -227,55 +145,6 @@ const signed = (n: number, d = 2) => (Math.abs(n) < 0.5 * 10 ** -d ? (0).toFixed
 const cardText = (c: Record<string, unknown>) => (Object.keys(c).length ? Object.entries(c).map(([k, v]) => `${k}=${v}`).join(", ") : "SAYC");
 
 /** The run's report: IMPs for the variant, where they came from, and the biggest swings. */
-export function weakSummary(run: WeakRunFile, top = 10): string {
-  const lines: string[] = [];
-  const all = run.boards.map((b) => b.imps);
-  const ci = bootstrapCi(all);
-  const changed = run.boards.filter((b) => b.base.auction !== b.variant.auction);
-  const verdict = ci[0] > 0 ? "the variant gains" : ci[1] < 0 ? "the variant loses" : "no clear difference";
-  lines.push(`Weak-opening set ${run.set} (${run.boards.length} deals with a weak two or three-level preempt hand)`);
-  lines.push(`Run:      ${run.id}  ${run.commit}${run.dirty ? " (with uncommitted changes)" : ""}${run.label ? `  "${run.label}"` : ""}`);
-  lines.push(`Base:     ${cardText(run.base)} for both sides`);
-  lines.push(`Variant:  ${cardText({ ...run.base, ...run.variant })} for the preempting side only`);
-  lines.push("");
-  lines.push("IMPs per board for the preempting side, the variant against the base (positive: the variant gains)");
-  lines.push(`  All boards        ${signed(mean(all)).padStart(6)}  (${signed(ci[0])} to ${signed(ci[1])})  ${verdict}`);
-  lines.push(`  Changed boards    ${changed.length} of ${run.boards.length}: ${signed(mean(changed.map((b) => b.imps)))} IMPs per changed board, ${signed(changed.reduce((s, b) => s + b.imps, 0), 0)} in all`);
-  lines.push("");
-  const tagSet = new Set(run.boards.flatMap((b) => b.tags));
-  lines.push(`${"By situation".padEnd(40)}${"boards".padStart(7)}${"changed".padStart(9)}${"IMPs".padStart(8)}${"per board".padStart(11)}`);
-  for (const t of [...tagSet].sort()) {
-    const bs = run.boards.filter((b) => b.tags.includes(t));
-    const sum = bs.reduce((s, b) => s + b.imps, 0);
-    lines.push(`  ${t.padEnd(38)}${String(bs.length).padStart(7)}${String(bs.filter((b) => b.base.auction !== b.variant.auction).length).padStart(9)}${signed(sum, 0).padStart(8)}${signed(sum / bs.length).padStart(11)}`);
-  }
-  lines.push("");
-  lines.push("Biggest swings");
-  for (const b of [...changed].sort((x, y) => Math.abs(y.imps) - Math.abs(x.imps)).slice(0, top)) {
-    const t = (x: WeakTable) => `${x.contract}${x.declarer ? ` ${x.declarer}` : ""}`.padEnd(8);
-    lines.push(`  Board ${String(b.id).padStart(4)}  opening ${b.base.opening.padEnd(4)} → ${b.variant.opening.padEnd(4)}  ${t(b.base)} → ${t(b.variant)} ${signed(b.imps, 0).padStart(4)} IMPs`);
-  }
-  lines.push("");
-  lines.push(`One board in full: npm run bench -- weak-show ${run.id} --board <number>`);
-  return lines.join("\n");
-}
-
-/** One board in full: the hands, both auctions with each call's reason, and the scores. */
-export function weakBoardText(deal: WeakDeal, board: WeakBoard): string {
-  const hands = handsOf(deal);
-  const lines = [`Board ${deal.id}  dealer ${deal.dealer}  vulnerable: ${deal.vul}  weak hand: ${deal.preemptor}`];
-  for (const s of SEATS) lines.push(`  ${s}  ${SUITS.map((x) => `${SUIT_SYMBOLS[x]}${hands[s][x] || "—"}`).join(" ")}`);
-  for (const [name, t] of [["Base", board.base], ["Variant", board.variant]] as const) {
-    lines.push("", `${name}: ${t.contract}${t.declarer ? ` by ${t.declarer}` : ""}, ${t.score >= 0 ? "+" : ""}${t.score} for the preempting side`);
-    const calls = t.auction.split(" ");
-    calls.forEach((c, i) => lines.push(`  ${SEATS[(SEATS.indexOf(deal.dealer) + i) % 4]}  ${c.padEnd(5)} ${t.reasons[i] ?? ""}`));
-  }
-  lines.push("", `Variant against base: ${signed(board.imps, 0)} IMPs for the preempting side`);
-  return lines.join("\n");
-}
-
-// ---- Par, and the defence against a preempt ------------------------------------------------------
-
 /**
  * Par for a deal from its double-dummy table, from North–South's side: the result when both sides
  * bid perfectly. Over each contract, the other side either lets it stand (doubled if it fails) or
@@ -326,57 +195,16 @@ export interface DefenceBoard {
   imps: number;
   tags: string[];
   reasons: string[];
-  /** With simulation: our hard calls, and how many simulation changed from the rule of thumb. */
-  hard?: number;
-  overturned?: number;
 }
 
-/** Bid a deal with our side's hard calls decided by simulation; the other side bids by its rules. */
-async function simulatedAuction(
-  hands: Record<Seat, Hand>,
-  deal: Pick<BenchDeal, "dealer" | "vul">,
-  cards: { NS: SystemSettings; EW: SystemSettings },
-  ours: "NS" | "EW",
-  solver: DoubleDummySolver,
-  options: SimulationOptions,
-): Promise<{ decisions: Decision[]; hard: number; overturned: number }> {
-  const decisions: Decision[] = [];
-  const calls: Call[] = [];
-  let hard = 0;
-  let overturned = 0;
-  for (let i = 0; i < 80 && !isAuctionOver(calls); i++) {
-    const seat = SEATS[(SEATS.indexOf(deal.dealer) + calls.length) % 4]!;
-    const p = positionAt(deal, calls, cards);
-    const rules = decide(p, hands[seat]);
-    let d = rules;
-    if (sideOf(seat) === ours) {
-      d = await decideWithSimulation(p, hands[seat], solver, options, cards);
-      if (d.hard) hard++;
-      if (callCode(d.call) !== callCode(rules.call)) overturned++;
-    }
-    decisions.push(d);
-    calls.push(d.call);
-  }
-  return { decisions, hard, overturned };
-}
-
-/** The defence board with our hard calls decided by simulation (scored in IMPs by default). */
-export async function runDefenceBoardSimulated(deal: WeakDeal, code: string, preemptors: SystemSettings, defenders: SystemSettings, solver: DoubleDummySolver, options: SimulationOptions = { scoring: "imps" }): Promise<DefenceBoard> {
-  const side = sideOf(deal.preemptor);
-  const ours = side === "NS" ? "EW" : "NS";
-  const cards = side === "NS" ? { NS: preemptors, EW: defenders } : { NS: defenders, EW: preemptors };
-  const sim = await simulatedAuction(handsOf(deal), deal, cards, ours, solver, options);
-  return { ...scoreDefence(deal, code, sim.decisions), hard: sim.hard, overturned: sim.overturned };
-}
-
-export function runDefenceBoard(deal: WeakDeal, code: string, preemptors: SystemSettings, defenders: SystemSettings): DefenceBoard {
+export function runDefenceBoard(engine: BiddingEngine, deal: WeakDeal, code: string, preemptors: SystemSettings, defenders: SystemSettings): DefenceBoard {
   const side = sideOf(deal.preemptor);
   const cards = side === "NS" ? { NS: preemptors, EW: defenders } : { NS: defenders, EW: preemptors };
-  return scoreDefence(deal, code, sidedAuction(handsOf(deal), deal, cards));
+  return scoreDefence(deal, code, sidedAuction(engine, handsOf(deal), deal, cards));
 }
 
 /** Score one auction for our side (the side facing the weak hand) against par. */
-function scoreDefence(deal: WeakDeal, code: string, decisions: Decision[]): DefenceBoard {
+function scoreDefence(deal: WeakDeal, code: string, decisions: ReadCall[]): DefenceBoard {
   const hands = handsOf(deal);
   const side = sideOf(deal.preemptor);
   const t = table(deal, code, decisions);
@@ -439,10 +267,6 @@ export function defenceSummary(run: DefenceRunFile, base: DefenceRunFile | null,
     const ci = bootstrapCi(all);
     lines.push(`  All boards   ${signed(mean(all))}  (${signed(ci[0])} to ${signed(ci[1])})`);
   }
-  const hard = run.boards.reduce((n, b) => n + (b.hard ?? 0), 0);
-  if (run.boards.some((b) => b.hard !== undefined)) {
-    lines.push(`  Hard calls simulated: ${hard}, of which simulation changed ${run.boards.reduce((n, b) => n + (b.overturned ?? 0), 0)} from the rule of thumb`);
-  }
   lines.push("");
   const tagSet = [...new Set(run.boards.flatMap((b) => b.tags))].sort();
   lines.push(`${"By situation".padEnd(40)}${"boards".padStart(7)}${"IMPs/board".padStart(12)}${base ? "change".padStart(9) : ""}`);
@@ -467,46 +291,4 @@ export function defenceSummary(run: DefenceRunFile, base: DefenceRunFile | null,
     lines.push(`  Board ${String(b.id).padStart(4)}  ${`${b.contract} ${b.declarer ?? ""}`.padEnd(8)} score ${String(b.score).padStart(6)}  par ${String(b.par).padStart(6)}  ${signed(b.imps, 0).padStart(4)} IMPs  ${b.tags[0]}`);
   }
   return lines.join("\n");
-}
-
-// ---- The judgment check: today's simulation against the old, on ordinary deals -------------------
-
-/** How the bots simulated before judgment mode: matchpoints, only the calls the rules flag, each the last call. */
-export const OLD_SIMULATION: SimulationOptions = { scoring: "matchpoints" };
-
-export interface JudgmentBoard {
-  id: number;
-  /** IMPs for the side using the new options, over the two tables (as in a teams match). */
-  imps: number;
-  /** Table 1: new North–South; table 2: new East–West. */
-  tables: [WeakTable, WeakTable];
-  /** Both sides bid at some point in either auction. */
-  contested: boolean;
-}
-
-/** One deal at two tables: the new options North–South, then East–West; scored as a teams match. */
-export async function runJudgmentBoard(deal: WeakDeal, code: string, card: SystemSettings, solver: DoubleDummySolver, next: SimulationOptions, old: SimulationOptions = OLD_SIMULATION): Promise<JudgmentBoard> {
-  const hands = handsOf(deal);
-  const cards = { NS: card, EW: card };
-  const auction = async (nsOptions: SimulationOptions, ewOptions: SimulationOptions) => {
-    const decisions: Decision[] = [];
-    const calls: Call[] = [];
-    for (let i = 0; i < 80 && !isAuctionOver(calls); i++) {
-      const seat = SEATS[(SEATS.indexOf(deal.dealer) + calls.length) % 4]!;
-      const p = positionAt(deal, calls, cards);
-      const d = await decideWithSimulation(p, hands[seat], solver, sideOf(seat) === "NS" ? nsOptions : ewOptions, cards);
-      decisions.push(d);
-      calls.push(d.call);
-    }
-    return decisions;
-  };
-  // Scored for North–South (table() scores for the preemptor's side; the dealer stands in as North–South here).
-  const nsTable = async (ns: SimulationOptions, ew: SimulationOptions) => {
-    const t = table({ ...deal, preemptor: "N" }, code, await auction(ns, ew));
-    return t;
-  };
-  const one = await nsTable(next, old);
-  const two = await nsTable(old, next);
-  const bidders = (t: WeakTable) => new Set(t.auction.split(" ").map((c, i) => (c !== "PASS" && c !== "X" && c !== "XX" ? sideOf(SEATS[(SEATS.indexOf(deal.dealer) + i) % 4]!) : null)).filter(Boolean));
-  return { id: deal.id, imps: imps(one.score - two.score), tables: [one, two], contested: bidders(one).size === 2 || bidders(two).size === 2 };
 }

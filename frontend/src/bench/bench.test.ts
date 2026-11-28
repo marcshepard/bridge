@@ -1,19 +1,26 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { parseHand } from "../core/deal";
 import { SUITS } from "../core/types";
 import { type SetDefinition, dealSet, ewLayouts, handsOf, hasClearBid } from "./deals";
 import { type ContractOption, contractClass, contractOptions, encodeTricks, expectedLoss, missKind, optionFor, tricksOf } from "./ideal";
 import { type RunFile, bootstrapCi, compareLosses, slamsByHcp } from "./report";
 import { type BoardResult, silentAuction, situationTags } from "./stage1";
-import { DEFAULT_WEAK_SET, encodeTable, parScore, preemptorOf, runWeakBoard, tableTricks, weakDealSet, weakKind } from "./weak";
+import { DEFAULT_WEAK_SET, encodeTable, parScore, preemptorOf, runDefenceBoard, tableTricks, weakDealSet, weakKind } from "./weak";
 import { SAYC_DEFAULTS } from "../core/bidding/system";
-import { evaluate, meetsStandard } from "../core/bidding/evaluate";
+import type { BiddingEngine, ReadCall } from "../core/bidding/engine";
+import { unknownHand } from "../core/bidding/model";
+import { epbotFromDisk } from "../epbot/node";
 import type { DoubleDummyTable } from "../core/doubleDummy";
 
 const def: SetDefinition = { stage: 1, deals: 8, seed: 3, layouts: 12, filter: 1 };
 
 /** A layout's 10 trick counts: North in ♣ ♦ ♥ ♠ NT, then South. */
 const layout = (north: number[], south: number[]) => [...north, ...south].map((t) => t.toString(16)).join("");
+
+let epbot: BiddingEngine;
+beforeAll(async () => {
+  epbot = await epbotFromDisk();
+});
 
 describe("the no-clear-bid filter", () => {
   it.each([
@@ -127,7 +134,7 @@ describe("the ideal contract", () => {
 describe("bidding with the opponents silent", () => {
   it("East and West pass throughout and the auction ends", () => {
     for (const d of dealSet(def)) {
-      const decisions = silentAuction(handsOf(d), d);
+      const decisions = silentAuction(epbot, handsOf(d), d);
       const seats = ["N", "E", "S", "W"];
       decisions.forEach((x, i) => {
         const seat = seats[(seats.indexOf(d.dealer) + i) % 4];
@@ -137,13 +144,13 @@ describe("bidding with the opponents silent", () => {
     }
   });
 
-  it("tags the opening, the conventions used and a late opening", () => {
-    const pass = { call: { kind: "pass" as const }, meaning: "", reason: "", name: null, hard: null, fallback: false };
-    const bid = (level: number, strain: "NT" | "C", name: string | null) => ({ ...pass, call: { kind: "bid" as const, level, strain }, name });
+  it("tags the opening, the conventions used (its alerted calls) and a late opening", () => {
+    const pass: ReadCall = { seat: "N", call: { kind: "pass" }, meaning: "", alert: false, shown: unknownHand() };
+    const bid = (level: number, strain: "NT" | "C", meaning = "", alert = false): ReadCall => ({ ...pass, call: { kind: "bid", level, strain }, meaning, alert });
     // Dealer West: West passes, North opens 1NT in second seat, East passes, South bids Stayman.
-    const tags = situationTags({ dealer: "W" }, [pass, bid(1, "NT", null), pass, bid(2, "C", "Stayman"), pass, pass, pass]);
+    const tags = situationTags({ dealer: "W" }, [pass, bid(1, "NT", "NT style"), pass, bid(2, "C", "Stayman", true), pass, pass, pass]);
     expect(tags).toEqual(["1NT opening", "Stayman"]);
-    const late = situationTags({ dealer: "N" }, [pass, pass, bid(1, "NT", null), pass, pass, pass]);
+    const late = situationTags({ dealer: "N" }, [pass, pass, bid(1, "NT"), pass, pass, pass]);
     expect(late).toContain("Opened in third or fourth seat");
     expect(situationTags({ dealer: "N" }, [pass, pass, pass, pass])).toEqual(["Passed out"]);
   });
@@ -205,11 +212,13 @@ describe("the weak-opening experiment", () => {
     expect(tableTricks(code, "W", "NT")).toBe(10);
   });
 
-  it("scores the same card both ways as no difference", () => {
+  it("bids a board with both sides bidding and scores it for the side facing the weak hand", () => {
     const deal = weakDealSet({ ...DEFAULT_WEAK_SET, deals: 3 })[2]!;
-    const b = runWeakBoard(deal, "7".repeat(20), SAYC_DEFAULTS, SAYC_DEFAULTS);
-    expect(b.base.auction).toBe(b.variant.auction);
-    expect(b.imps).toBe(0);
+    // Every declarer takes seven tricks in every strain.
+    const b = runDefenceBoard(epbot, deal, "7".repeat(20), SAYC_DEFAULTS, SAYC_DEFAULTS);
+    expect(b.auction.split(" ").length).toBeGreaterThanOrEqual(4);
+    expect(b.reasons).toHaveLength(b.auction.split(" ").length);
+    expect(b.imps).toBeLessThanOrEqual(0);
   });
 
   // A table where North–South take `ns` tricks and East–West `ew`, in every strain.
@@ -228,21 +237,5 @@ describe("the weak-opening experiment", () => {
       E: { C: 8, D: 8, H: 3, S: 3, NT: 3 }, W: { C: 8, D: 8, H: 3, S: 3, NT: 3 },
     });
     expect(parScore(t, "NS", "N")).toBe(500);
-  });
-
-  it("applies the suit standards", () => {
-    const h = evaluate(parseHand("KT9852.J3.A64.93"));
-    expect(meetsStandard(h, "S", "any")).toBe(true);
-    expect(meetsStandard(h, "S", "decent")).toBe(true);
-    expect(meetsStandard(h, "S", "good")).toBe(false);
-    expect(meetsStandard(evaluate(parseHand("985432.J3.A64.93")), "S", "decent")).toBe(false);
-    // 3+ HCP in the suit: a king, queen-jack or better.
-    expect(meetsStandard(evaluate(parseHand("K85432.J3.A64.93")), "S", "hcp3")).toBe(true);
-    expect(meetsStandard(evaluate(parseHand("Q85432.J3.A64.93")), "S", "hcp3")).toBe(false);
-    expect(meetsStandard(evaluate(parseHand("QJ5432.J3.A64.93")), "S", "hcp3")).toBe(true);
-    expect(meetsStandard(evaluate(parseHand("Q85432.J3.A64.93")), "S", "hcp2")).toBe(true);
-    expect(meetsStandard(evaluate(parseHand("J85432.J3.A64.93")), "S", "hcp2")).toBe(false);
-    expect(meetsStandard(evaluate(parseHand("KJ5432.J3.A64.93")), "S", "hcp4")).toBe(true);
-    expect(meetsStandard(evaluate(parseHand("QJ5432.J3.A64.93")), "S", "hcp4")).toBe(false);
   });
 });

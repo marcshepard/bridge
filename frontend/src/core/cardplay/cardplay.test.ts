@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { parseCall } from "../auction";
-import { botAuction } from "../bidding/bidder";
+import { type BiddingEngine, botAuction } from "../bidding/engine";
 import { SAYC_DEFAULTS } from "../bidding/system";
 import { auctionResult } from "../auction";
 import { parseHand } from "../deal";
@@ -18,8 +18,13 @@ import { fitWeight, sampleDeals, voids } from "./sample";
 import { cardingWeight } from "./inference";
 import { unknownHand } from "../bidding/model";
 import { seeded } from "../random";
+import { epbotFromDisk } from "../../epbot/node";
 
 const solver = new SyncSolver();
+let epbot: BiddingEngine;
+beforeAll(async () => {
+  epbot = await epbotFromDisk();
+});
 
 describe("leads", () => {
   it.each([
@@ -86,9 +91,9 @@ describe("the bots' card play", () => {
     const game = parseGameFile(JSON.parse(readFileSync(new URL("../../../../backend/src/demo/demo-game.json", import.meta.url), "utf8")));
     const board = game.boards.find((b) => b.number === 1)!;
     const deal = { dealer: board.dealer, vul: board.vul };
-    const calls = botAuction(board.hands, deal).map((d) => d.call);
+    const calls = botAuction(epbot, board.hands, deal, SAYC_DEFAULTS).map((d) => d.call);
     const end = auctionResult(board.dealer, calls)!;
-    const ctx = playContext(deal, calls);
+    const ctx = playContext(epbot, deal, board.hands, calls);
     let state = startPlay(board.hands, end.contract!.strain, end.declarer!);
     const start = performance.now();
     while (!isComplete(state)) state = playCard(state, (await decideCard(state, ctx, solver, { deals: 24 })).card);
@@ -104,7 +109,7 @@ describe("the bots' card play", () => {
       S: parseHand("QJT98.62.AK94.85"),
       W: parseHand("A6.A93.QJ8752.76"),
     };
-    const ctx = playContext({ dealer: "N", vul: "None" }, ["PASS", "1H", "1S", "2S", "PASS", "4H", "PASS", "PASS", "PASS"].map((c) => parseCall(c)!));
+    const ctx = playContext(epbot, { dealer: "N", vul: "None" }, hands, ["PASS", "1H", "1S", "2S", "PASS", "4H", "PASS", "PASS", "PASS"].map((c) => parseCall(c)!));
     const lead = await decideCard(startPlay(hands, "H", "E"), ctx, solver, { deals: 24 });
     expect(lead.reason).toMatch(/deals that fit what it knows/);
     expect(lead.simulation!.groups.length).toBeGreaterThan(1);
@@ -162,7 +167,7 @@ describe("the play review", () => {
       S: parseHand("QJT98.62.AK94.85"),
       W: parseHand("A6.A93.QJ8752.76"),
     };
-    const ctx = playContext({ dealer: "N", vul: "None" }, ["PASS", "1H", "1S", "2S", "PASS", "4H", "PASS", "PASS", "PASS"].map((c) => parseCall(c)!));
+    const ctx = playContext(epbot, { dealer: "N", vul: "None" }, hands, ["PASS", "1H", "1S", "2S", "PASS", "4H", "PASS", "PASS", "PASS"].map((c) => parseCall(c)!));
     const state = startPlay(hands, "H", "E");
     const bots = await reviewCard(state, (await decideCard(state, ctx, solver)).card, ctx, solver, true);
     expect(bots.mark === null || bots.mark === "unlucky").toBe(true);
@@ -202,7 +207,8 @@ describe("claims", () => {
       tricks: [...tricks, { leader: "N", cards: [] }],
     };
   }
-  const ctx = { ...playContext({ dealer: "N", vul: "None" }, []), key: "test" };
+  // No auction: nothing known about any hand, so no engine needed.
+  const ctx = { ...playContext(null, { dealer: "N", vul: "None" }, {} as Parameters<typeof playContext>[2], []), key: "test" };
 
   it("a bot declarer claims when its side's tricks are certain", async () => {
     const state = ending({ N: "SA SK", E: "SQ SJ", S: "S2 HA", W: "DA CA" });
@@ -277,7 +283,7 @@ describe("the opening lead from AK", () => {
 
   it("the bot leads from AK, and says why", async () => {
     const deal = { dealer: "S" as const, vul: "None" as const };
-    const ctx = playContext(deal, "1S PASS 2S PASS 4S PASS PASS PASS".split(" ").map((c) => parseCall(c)!));
+    const ctx = playContext(epbot, deal, hands, "1S PASS 2S PASS 4S PASS PASS PASS".split(" ").map((c) => parseCall(c)!));
     const decision = await decideCard(startPlay(hands, "S", "S"), ctx, solver);
     expect(["HA", "HK"]).toContain(cardCode(decision.card));
   }, 60_000);
@@ -298,7 +304,7 @@ describe("partner's second lead", () => {
     ["W", "None", ["PASS", "PASS", "PASS"]],
   ] as const)("is ruffed when it denies the Q (dealer %s, vulnerable %s)", async (dealer, vul, pre) => {
     const calls = [...pre, "3H", "PASS", "PASS", "4C", "PASS", "PASS", "PASS"].map((c) => parseCall(c)!);
-    const ctx = playContext({ dealer, vul }, calls);
+    const ctx = playContext(epbot, { dealer, vul }, hands, calls);
     let state = startPlay(hands, "C", "E");
     for (const code of ["HA", "H3", "HK", "H6", "HJ", "H5"]) state = playCard(state, { suit: code[0] as "H", rank: code[1]! });
     expect((await decideCard(state, ctx, solver)).card.suit).toBe("C");

@@ -5,7 +5,7 @@
 
 import { Hono, type Context } from "hono";
 import { auctionResult, callCode, canCall, parseCall, toCall } from "../../frontend/src/core/auction";
-import { doubleDummyResult } from "../../frontend/src/core/bidding/result";
+import { doubleDummyResult } from "../../frontend/src/core/result";
 import { parseSystemSettings } from "../../frontend/src/core/bidding/system";
 import { contractCode, tableResult } from "../../frontend/src/core/contract";
 import {

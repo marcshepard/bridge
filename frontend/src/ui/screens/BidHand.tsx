@@ -3,22 +3,19 @@
 // (the backend checks every call), so all four devices show the same auction. When it ends, the
 // contract goes in and the play table takes over; passed out, the board is done.
 //
-// Bots bid by themselves: the game owner's device makes their calls, by the rules in core/bidding,
-// after a short pause so everyone can follow.
+// Bots bid by themselves: the game owner's device makes their calls with the bidding engine
+// (EPBot), after a short pause so everyone can follow.
 // (Players see "bid" for every call, Pass and doubles included; "call" is only the code's word.)
 
 import { Box, Button, Typography } from "@mui/material";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { type Call, auctionResult, canCall, isAuctionOver, toCall } from "../../core/auction";
-import { chooseCall, chooseCallWithSimulation, readAuction } from "../../core/bidding/bidder";
-import { sameCall } from "../../core/bidding/position";
-import { doubleDummy } from "../../services";
+import { type Call, auctionResult, canCall, isAuctionOver, sameCall, toCall } from "../../core/auction";
 import type { TableSystems } from "../../core/bidding/system";
 import { hcp } from "../../core/deal";
 import { type Seat, type Strain, STRAINS, SEAT_NAMES } from "../../core/types";
 import type { Board } from "../../providers/types";
 import { AuctionTable } from "../components/Auction";
-import { CallMeaning, useReviewedAuction } from "../components/BiddingReview";
+import { CallMeaning, describeShown, useReviewedAuction } from "../components/BiddingReview";
 import { HandTiles } from "../components/Hand";
 import { CallText, ContractText, StrainSymbol, SuitString, callWords } from "../controls/BridgeText";
 import { ChoiceGroup } from "../controls/ChoiceGroup";
@@ -29,6 +26,7 @@ import { playerPlace, vulnerableShort } from "../labels";
 import { useBotHints } from "../botHints";
 import { useConfirmBids } from "../confirmBids";
 import { BID_COLOURS } from "../theme";
+import { useBiddingEngine } from "../useBiddingEngine";
 
 const STRAIN_WORDS: Record<Strain, string> = { C: "Clubs", D: "Diamonds", H: "Hearts", S: "Spades", NT: "No trumps" };
 
@@ -68,6 +66,8 @@ export function BidHand(p: Props) {
   const [picked, setPicked] = useState<Call | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { engine, failed } = useBiddingEngine();
+  const deal = { dealer, vul: board.vul };
   // On your turn the bidding box appears under your hand: bring it into view if it's below the
   // screen (a phone, a long auction).
   const boxRef = useRef<HTMLDivElement>(null);
@@ -81,29 +81,18 @@ export function BidHand(p: Props) {
     setHint(null);
   }, [calls.length]);
 
-  // The bots' calls: after a pause. If the call is refused (another device got there first, say),
-  // the next update starts the timer again.
-  // A hard call is decided by simulation (double dummy over deals that fit the auction), worked out
-  // during the pause, so the bot takes no longer unless the simulation does.
+  // The bots' calls: after a pause (and once the engine has loaded). If the call is refused (another
+  // device got there first, say), the next update starts the timer again.
   useEffect(() => {
-    if (!auto) return;
-    let cancelled = false;
-    const pause = new Promise((resolve) => setTimeout(resolve, BOT_DELAY_MS));
-    const decision = chooseCallWithSimulation(board.hands[caller], { dealer, vul: board.vul }, calls, p.systems, doubleDummy).catch(
-      // If the solver fails, the rules of thumb still give a call.
-      () => chooseCall(board.hands[caller], { dealer, vul: board.vul }, calls, p.systems),
-    );
-    void Promise.all([decision, pause]).then(([d]) => {
-      if (!cancelled) void p.onCall(calls.length + 1, d.call).catch(() => {});
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [auto, calls.length, caller]);
+    if (!auto || !engine) return;
+    const call = engine.bid(board.hands[caller], caller, deal, calls, p.systems).call;
+    const timer = setTimeout(() => void p.onCall(calls.length + 1, call).catch(() => {}), BOT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [auto, calls.length, caller, engine]);
 
-  // What the bot would bid with your hand here, worked out as your turn starts (a hard call by the
-  // same seeded simulation as the bidding review, so the two agree). Only used to say so when your
-  // pick matches: a nudge, not the answer.
+  // What the bot would bid with your hand here, worked out as your turn starts (the same engine as
+  // the bidding review, so the two agree). Only used to say so when your pick matches: a nudge, not
+  // the answer.
   // Only with Bot hints on (the avatar menu).
   const hints = useBotHints();
   const confirm = useConfirmBids();
@@ -113,20 +102,11 @@ export function BidHand(p: Props) {
   useEffect(() => {
     setBotCall(null);
     botCallLater.current = null;
-    if (!mine || !hints) return;
-    let cancelled = false;
-    const deal = { dealer, vul: board.vul };
-    const later = chooseCallWithSimulation(board.hands[seat], deal, calls, p.systems, doubleDummy)
-      .catch(() => chooseCall(board.hands[seat], deal, calls, p.systems))
-      .then((d) => d.call);
-    botCallLater.current = later;
-    void later.then((c) => {
-      if (!cancelled) setBotCall(c);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [mine, calls.length, hints]);
+    if (!mine || !hints || !engine) return;
+    const call = engine.bid(board.hands[seat], seat, deal, calls, p.systems).call;
+    botCallLater.current = Promise.resolve(call);
+    setBotCall(call);
+  }, [mine, calls.length, hints, engine]);
   // With Confirm bids off there's no pick to show the hint on, so it comes after the bid: whether
   // the bot would have bid the same, and if not, what. Only until the next bid (`at`: the number of
   // calls once yours is in), or it would read as a comment on that one.
@@ -135,14 +115,18 @@ export function BidHand(p: Props) {
 
   // The picked bid read as partner would read it: the auction with it added, by your side's card.
   const meaning = useMemo(() => {
-    if (!picked) return null;
-    const read = readAuction({ dealer, vul: board.vul }, [...calls, picked], p.systems)[calls.length]?.read;
-    return read ? { call: picked, read } : null;
-  }, [picked, calls, dealer, board.vul, p.systems]);
+    if (!picked || !engine) return null;
+    try {
+      const read = engine.read(board.hands[seat], seat, deal, [...calls, picked], p.systems).calls[calls.length];
+      return read ? { call: picked, read } : null;
+    } catch {
+      return null;
+    }
+  }, [picked, calls, dealer, board.vul, p.systems, engine]);
 
   // Any call so far, tapped in the auction: what it means by its side's card, as in the review
   // during play. Meanings only, never a bot's reason, which would give its hand away.
-  const { review } = useReviewedAuction(board, calls, p.systems, false);
+  const { review } = useReviewedAuction(board, calls, p.systems);
   const [explained, setExplained] = useState<number | null>(null);
 
   const allowed = (call: Call) => mine && canCall(dealer, calls, call);
@@ -170,7 +154,7 @@ export function BidHand(p: Props) {
     ? ""
     : caller === seat
       ? "Your turn"
-      :`${SEAT_NAMES[caller]}'s turn${p.bots.includes(caller) ? " (bot)" : awayNote}`;
+      : `${SEAT_NAMES[caller]}'s turn${p.bots.includes(caller) ? (failed ? " (bot: couldn't load the bidding bot)" : " (bot)") : awayNote}`;
   const vulText = `Vul: ${vulnerableShort(seat, board.vul)}`;
 
   // With Confirm bids on, the bid you've put together and its Submit button are pinned to the
@@ -193,13 +177,8 @@ export function BidHand(p: Props) {
           {meaning && (
             <Typography variant="body2" sx={{ textAlign: "left", mb: 0.5 }} aria-live="polite">
               <strong>{meaning.call.kind === "bid" ? <CallText call={meaning.call} /> : callWords(meaning.call)}:</strong>{" "}
-              <SuitString text={meaning.read.meaning} />
-              {meaning.read.guessed && (
-                <Typography component="span" variant="body2" color="text.secondary">
-                  {" "}
-                  (no rule covers this yet, so it's read as natural)
-                </Typography>
-              )}
+              <SuitString text={meaning.read.meaning || describeShown(meaning.read.shown) || "Natural."} />
+              {meaning.read.alert && " (alerted)"}
             </Typography>
           )}
           {hints && picked && botCall && sameCall(picked, botCall) && (
@@ -280,7 +259,7 @@ export function BidHand(p: Props) {
           onOpenCall={(i) => setExplained(explained === i ? null : i)}
           shaded={explained ?? undefined}
         />
-        {explained !== null && review[explained] && <CallMeaning r={review[explained]} me={seat} onClose={() => setExplained(null)} />}
+        {explained !== null && review?.[explained] && <CallMeaning r={review[explained]} me={seat} onClose={() => setExplained(null)} />}
 
         {/* Your hand sits above the bidding box, so it stays put while the box comes and goes below it. */}
         <Section title={`Your hand (${hcp(board.hands[seat])} HCP)`} id="your-hand" tight>

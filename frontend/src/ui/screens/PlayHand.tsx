@@ -8,6 +8,7 @@ import { Alert, Box, Button, ButtonBase, Paper, Stack, type Theme, Typography } 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { Call } from "../../core/auction";
 import { playContext } from "../../core/cardplay/context";
+import { useBiddingEngine } from "../useBiddingEngine";
 import { decideCard } from "../../core/cardplay/decide";
 import { botClaim, checkClaim } from "../../core/cardplay/claims";
 import type { TableSystems } from "../../core/bidding/system";
@@ -274,12 +275,16 @@ export function PlayHand(p: Props) {
   // has your card (`pending`), so it never plays after a card that might yet be refused.
   const botTurn = !over && !claim && !pending && p.playsForBots && p.bots.includes(waitingFor);
   const botPauseMs = finished > 0 && currentTrick(state).cards.length === 0 ? Math.max(BOT_DELAY_MS, TURN_OVER_MS) : BOT_DELAY_MS;
-  const context = useMemo(() => playContext({ dealer: board.dealer, vul: board.vul }, p.calls, p.systems), [board, p.calls, p.systems]);
+  // What the bidding showed, read by the bidding engine once it has loaded (the bots wait for it,
+  // unless it couldn't load: then they play knowing nothing from the bidding).
+  const { engine, failed: noEngine } = useBiddingEngine();
+  const context = useMemo(() => playContext(engine, { dealer: board.dealer, vul: board.vul }, board.hands, p.calls, p.systems), [board, p.calls, p.systems, engine]);
+  const contextReady = engine !== null || noEngine;
   // A bot considers claiming once a board (when its side's tricks are certain, it claims instead of
   // playing on); refused, it plays on.
   const claimTried = useRef(new Set<string>());
   useEffect(() => {
-    if (!botTurn) return;
+    if (!botTurn || !contextReady) return;
     let cancelled = false;
     const pause = new Promise((resolve) => setTimeout(resolve, botPauseMs));
     const key = `${board.number}-${waitingFor}`;
@@ -300,7 +305,7 @@ export function PlayHand(p: Props) {
     return () => {
       cancelled = true;
     };
-  }, [botTurn, state]);
+  }, [botTurn, state, contextReady]);
 
   // The bot's card for your turn, for the hint (see `hints` above).
   useEffect(() => {

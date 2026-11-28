@@ -11,11 +11,9 @@ import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import { Alert, Button, IconButton, Stack, TextField, Typography } from "@mui/material";
 import { useState } from "react";
-import { devMode } from "../../services";
 import type { CurrentGameInfo } from "../../session/store";
-import { ReplayReportDialog } from "../components/ReplayReportDialog";
 import { EditButton } from "../controls/EditButton";
-import { Screen, Section } from "../controls/Layout";
+import { Screen } from "../controls/Layout";
 import { formatJoinCode, timeAgo } from "../labels";
 
 /** The backend's limit (backend/src/index.ts). */
@@ -88,7 +86,6 @@ export function Home({ name, onName, onStart, onJoin, onPractice, onHelp, notice
   const [editing, setEditing] = useState(!name);
   const [draft, setDraft] = useState(name);
   const clean = draft.trim().replace(/\s+/g, " ");
-  const [replayOpen, setReplayOpen] = useState(false);
 
   return (
     <Screen>
@@ -168,14 +165,6 @@ export function Home({ name, onName, onStart, onJoin, onPractice, onHelp, notice
         </>
       )}
 
-      {devMode && (
-        <Section title="Dev mode" id="dev">
-          <Button variant="outlined" onClick={() => setReplayOpen(true)}>
-            Replay a reported bid
-          </Button>
-          <ReplayReportDialog open={replayOpen} onClose={() => setReplayOpen(false)} />
-        </Section>
-      )}
     </Screen>
   );
 }

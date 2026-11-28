@@ -4,7 +4,7 @@
 # DDS's version or the entry points in bridge_dds.cpp.
 #
 # Needs: the Emscripten SDK in ~/emsdk, and the DDS source at a release tag in
-# prototypes/dds/vendor/dds (or DDS_SRC). Steps are in frontend/src/dds/README.md.
+# frontend/scripts/dds/vendor/dds (or DDS_SRC). Steps are in frontend/src/dds/README.md.
 #
 # Single-threaded on purpose: the app runs several copies in Web Workers instead, which avoids the
 # special server headers WebAssembly threads need in a browser.
@@ -12,7 +12,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
-DDS="${DDS_SRC:-$REPO/prototypes/dds/vendor/dds}"
+DDS="${DDS_SRC:-$HERE/vendor/dds}"
 OUT="$REPO/frontend/src/dds"
 EMXX="${EMXX:-$HOME/emsdk/upstream/emscripten/em++.exe}"
 [ -x "$EMXX" ] || EMXX="$HOME/emsdk/upstream/emscripten/em++"
