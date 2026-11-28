@@ -444,14 +444,10 @@ async function weakBuild(set: string, args: Args): Promise<WeakCache> {
 const DEFENCE_PREEMPTORS = {} as const;
 const WEAK_BASELINES_FILE = resolve(BENCH, "weak-baselines.json");
 const readWeakBaselines = () => readJson<Record<string, DefenceRunFile>>(WEAK_BASELINES_FILE, {});
-/**
- * A defence baseline per set and preempting side's card: "weak-dev", "weak-dev, weakTwos=false". (Keys
- * with "| simulation …" are from our own engine, before EPBot, kept for the record.)
- */
-const defenceKey = (set: string, preemptors: Record<string, unknown>, simulation?: unknown) => {
+/** A defence baseline per set and preempting side's card: "weak-dev", "weak-dev, weakTwos=false". */
+const defenceKey = (set: string, preemptors: Record<string, unknown>) => {
   const extra = Object.entries(preemptors).filter(([k, v]) => (DEFENCE_PREEMPTORS as Record<string, unknown>)[k] !== v);
-  const base = extra.length ? `${set}, ${Object.entries(preemptors).map(([k, v]) => `${k}=${v}`).join(",")}` : set;
-  return simulation ? `${base} | simulation ${simulation}` : base;
+  return extra.length ? `${set}, ${Object.entries(preemptors).map(([k, v]) => `${k}=${v}`).join(",")}` : set;
 };
 
 async function weakDefence(set: string, args: Args) {
@@ -477,7 +473,7 @@ async function weakDefence(set: string, args: Args) {
     boards,
   };
   writeJson(runPath(result.id), result, true);
-  console.log(defenceSummary(result, readWeakBaselines()[defenceKey(set, preemptorCard, result.defenders.simulation)] ?? null, args.num("top", 10)));
+  console.log(defenceSummary(result, readWeakBaselines()[defenceKey(set, preemptorCard)] ?? null, args.num("top", 10)));
 }
 
 /** The latest defence run on a set (or the one named) becomes the baseline for its preempting side's card. */
@@ -486,7 +482,7 @@ function weakDefenceBaseline(set: string, ref?: string) {
   if (!id || !existsSync(runPath(id))) throw new Error(`No defence run for "${set}" yet.`);
   const r = readJson<DefenceRunFile>(runPath(id), null as never);
   const boards = r.boards.map(({ reasons: _, ...b }) => ({ ...b, reasons: [] }));
-  const key = defenceKey(r.set, r.preemptors, r.defenders.simulation);
+  const key = defenceKey(r.set, r.preemptors);
   const all = { ...readWeakBaselines(), [key]: { ...r, boards } };
   const sets = Object.entries(all).map(([name, { boards: bs, ...info }]) => {
     const head = JSON.stringify(info, null, 2).slice(0, -2).replace(/\n/g, "\n  ");

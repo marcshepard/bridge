@@ -2,8 +2,15 @@
 // https://github.com/EdwardPiwowar/BBA; redistributed with his permission). One exported call,
 // Run(op, json), so the TypeScript side (src/epbot/) owns the shapes; see src/epbot/engine.ts.
 //
-// Every request rebuilds the players from scratch and replays the auction: EPBot is fast enough
-// (a call is about a millisecond), and nothing is kept between requests, so answers are repeatable.
+// Every request makes new players and replays the auction: EPBot is fast enough (a call is about a
+// millisecond), and a reused player keeps state from its last hand, which changed some calls. With
+// new players the same hand and auction always get the same call: at the table, in the hints and in
+// the review alike.
+//
+// EPBot's player has a finalizer (it closes the card-play helpers EPBot can start, which bidding
+// never does). In single-threaded WebAssembly finalizers only run when the page is idle, so players
+// piled up and ran out of memory after about 7,000 calls. Each player's finalizer is skipped
+// (GC.SuppressFinalize), so it is freed as soon as the request is over.
 //
 // Conventions in EPBot's numbering: seats 0–3 are N E S W; suits 0–3 are clubs to spades; a call is
 // 0 pass, 1 double, 2 redouble, else level * 5 + strain (4 is notrump); "system 0" is North–South's
@@ -101,22 +108,8 @@ public static partial class Interop
         return out_;
     }
 
-    static JsonNode Conventions(JsonNode q)
-    {
-        var p = new EPBot();
-        var h = new[] { "AKQ", "AKQ", "AKQ", "AKQJ" };
-        p.new_hand(0, ref h, 0, 0, false, false);
-        p.set_system_type(0, (int)q["system"]!);
-        var list = new JsonArray();
-        for (int i = 0; i < 256; i++)
-        {
-            string name;
-            try { name = p.get_convention_name(i); } catch { continue; }
-            if (string.IsNullOrEmpty(name) || name == "Not defined") continue;
-            list.Add((JsonNode)new JsonObject { ["name"] = name, ["on"] = p.get_conventions(0, name) });
-        }
-        return list;
-    }
+    static JsonNode Conventions(JsonNode q) =>
+        new JsonArray(Defaults((int)q["system"]!).Select(c => (JsonNode)new JsonObject { ["name"] = c.Name, ["on"] = c.On }).ToArray());
 
     // ---- Helpers ---------------------------------------------------------------------------------
 
@@ -127,12 +120,13 @@ public static partial class Interop
 
     static int[] Calls(JsonNode q) => q["calls"]!.AsArray().Select(c => FromCode((string)c!)).ToArray();
 
-    /// <summary>A player for seat, holding hand (PBN order: spades first), with both sides' cards.</summary>
+    /// <summary>A new player for seat, holding hand (PBN order: spades first), with both sides' cards.</summary>
     static EPBot Player(JsonNode q, int seat, string hand)
     {
         var s = hand.Split('.');
         var bySuit = new[] { s[3], s[2], s[1], s[0] };
         var p = new EPBot();
+        GC.SuppressFinalize(p);
         p.new_hand(seat, ref bySuit, Seat(q["dealer"]), Vul((string)q["vul"]!), false, false);
         p.scoring = (string?)q["scoring"] == "matchpoints" ? 0 : 1;
         Card(p, 0, q["ns"]);
@@ -143,10 +137,31 @@ public static partial class Interop
     /// <summary>A side's card: the system first, then the conventions changed from its defaults.</summary>
     static void Card(EPBot p, int side, JsonNode? card)
     {
-        if (card is null) { p.set_system_type(side, 1); return; }
-        p.set_system_type(side, (int)card["system"]!);
-        if (card["conventions"] is JsonObject conv)
+        p.set_system_type(side, card is null ? 1 : (int)card["system"]!);
+        if (card?["conventions"] is JsonObject conv)
             foreach (var (name, on) in conv) p.set_conventions(side, name, (bool)on!);
+    }
+
+    static readonly Dictionary<int, (string Name, bool On)[]> DefaultsBySystem = new();
+
+    /// <summary>Every convention and its setting as the system comes, read once from a new player.</summary>
+    static (string Name, bool On)[] Defaults(int system)
+    {
+        if (DefaultsBySystem.TryGetValue(system, out var known)) return known;
+        var p = new EPBot();
+        GC.SuppressFinalize(p);
+        var h = new[] { "AKQ", "AKQ", "AKQ", "AKQJ" };
+        p.new_hand(0, ref h, 0, 0, false, false);
+        p.set_system_type(0, system);
+        var list = new List<(string, bool)>();
+        for (int i = 0; i < 256; i++)
+        {
+            string name;
+            try { name = p.get_convention_name(i); } catch { continue; }
+            if (string.IsNullOrEmpty(name) || name == "Not defined") continue;
+            list.Add((name, p.get_conventions(0, name)));
+        }
+        return DefaultsBySystem[system] = list.ToArray();
     }
 
     static void Replay(EPBot p, JsonNode q, int count)
