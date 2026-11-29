@@ -100,8 +100,10 @@ export function AuctionTable({ dealer, vul, names, calls, seat, onOpenCall, mark
                   sx={(t) => ({
                     px: 0.5,
                     py: onOpenCall ? 0 : undefined,
-                    typography: "subtitle1",
-                    fontWeight: s === seat ? "fontWeightBold" : undefined,
+                    // The calls a size up from body text (h6, at regular weight), so the suits are easy
+                    // to tell apart at a glance; the headings stay small.
+                    typography: "h6",
+                    fontWeight: s === seat ? "fontWeightBold" : "fontWeightRegular",
                     ...(cell && cell !== "next" && cell.index === shaded && { bgcolor: "action.selected" }),
                     // The next place to call: marked like the play table's seat whose turn it is.
                     ...(cell === "next" && {
@@ -117,7 +119,7 @@ export function AuctionTable({ dealer, vul, names, calls, seat, onOpenCall, mark
                     <Button
                       onClick={() => onOpenCall(cell.index)}
                       aria-label={`${label}. Explain`}
-                      sx={{ minWidth: 0, width: 1, typography: "subtitle1", fontWeight: "inherit", textTransform: "none" }}
+                      sx={{ minWidth: 0, width: 1, typography: "h6", fontWeight: "inherit", textTransform: "none" }}
                     >
                       <CallText call={cell.call} />
                       {mark && <Mark mark={mark} />}

@@ -45,7 +45,7 @@ import { HelpTip } from "../controls/HelpTip";
 import { Screen } from "../controls/Layout";
 import { NumberStepper } from "../controls/NumberStepper";
 import { PlayerName } from "../controls/PlayerName";
-import { PlayingCard } from "../controls/PlayingCard";
+import { PlayingCard, trickPlaceSx, trickTableSx } from "../controls/PlayingCard";
 import { SheetDialog } from "../controls/SheetDialog";
 import { TurnDot } from "../controls/TurnDot";
 import { TurnStrip } from "../controls/TurnStrip";
@@ -383,7 +383,16 @@ export function PlayHand(p: Props) {
   const [peek, setPeek] = useState(false);
   useEffect(() => setPeek(false), [board.number]);
 
-  /** A seat you can't see into: who's there, how many cards (and their backs), and a highlight when it's their turn. */
+  /**
+   * The line under a seat box's title: who's there. Not how many cards: it's the same for everyone
+   * but those who've played to the trick, which the trick shows.
+   * `playedBy`: the hand is a bot's played by someone at the table, so say who.
+   */
+  const who = (s: Seat, playedBy = false) => (
+    <PlayerName name={playedBy ? `${names[s]}, played by ${names[actor]}` : names[s]} away={away[playedBy ? actor : s]} />
+  );
+
+  /** A seat you can't see into: who's there, their cards' backs, and a highlight when it's their turn. */
   const closed = (s: Seat) => {
     const count = Object.values(state.hands[s]).join("").length;
     const peekable = canPeek && s === declarer;
@@ -399,14 +408,8 @@ export function PlayHand(p: Props) {
             </Button>
           )
         }
+        subtitle={who(s, forBot && s === declarer)}
       >
-        <Typography variant="body2" color="text.secondary" component="div">
-          <PlayerName
-            name={forBot && s === declarer ? `${names[s]}, played by ${names[actor]}` : names[s]}
-            away={away[forBot && s === declarer ? actor : s]}
-          />{" "}
-          · {count} {count === 1 ? "card" : "cards"}
-        </Typography>
         {peekable && peek ? (
           <CentredHand hand={state.hands[s]} trump={trump} />
         ) : (
@@ -424,14 +427,16 @@ export function PlayHand(p: Props) {
     // Playing for your bot partner: its hand is yours to play from the start, as declarer.
     if (forBot && seat === actor && s === declarer) {
       return (
-        <SeatBox key={s} active={!over && !claim && turn === s} title={`${SEAT_NAMES[s]} (bot), declarer: you're playing these cards`}>
+        <SeatBox key={s} active={!over && !claim && turn === s} title={`${SEAT_NAMES[s]} (bot), declarer: you're playing these cards`}
+          subtitle={who(s)}
+        >
           <HandTiles hand={state.hands[s]} trump={trump} short inPlay label={`${SEAT_NAMES[s]}'s cards`} play={playFor(s)} />
         </SeatBox>
       );
     }
     if (claim?.seat === s && s !== dummy) {
       return (
-        <SeatBox key={s} active={false} title={`${SEAT_NAMES[s]}: claiming`}>
+        <SeatBox key={s} active={false} title={`${SEAT_NAMES[s]}: claiming`} subtitle={who(s)}>
           <Hand hand={state.hands[s]} trump={trump} />
         </SeatBox>
       );
@@ -439,10 +444,11 @@ export function PlayHand(p: Props) {
     if (s !== dummy || !dummyShown) return closed(s);
     const side = relationTo(seat, s) !== "partner";
     return (
-      <SeatBox key={s} active={!over && !claim && turn === s} title={`Dummy: ${SEAT_NAMES[s]}`}>
-        {/* Dummy on your left or right is only ever looked at, so it's a compact suit-per-row list. */}
+      <SeatBox key={s} active={!over && !claim && turn === s} title={`Dummy: ${SEAT_NAMES[s]}`} subtitle={who(s)}>
+        {/* Dummy on your left or right is only ever looked at, so it's a compact suit-per-row list,
+            a size up so it reads across the table. */}
         {side ? (
-          <Hand hand={state.hands[s]} trump={trump} />
+          <Hand hand={state.hands[s]} trump={trump} size="side" />
         ) : (
           <HandTiles hand={state.hands[s]} trump={trump} short inPlay label="Dummy's cards" play={playFor(s)} />
         )}
@@ -585,7 +591,9 @@ export function PlayHand(p: Props) {
 
         <Stack spacing={1}>
           {edge(at("partner"))}
-          <Box sx={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 1, alignItems: "center" }}>
+          {/* The left and right boxes stretch to the same height (a dummy there is much taller than
+              a closed hand), with the trick centred between them. */}
+          <Box sx={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 1, alignItems: "stretch" }}>
             {edge(at("lho"))}
             <TrickView state={state} seat={seat} open={isOpen} />
             {edge(at("rho"))}
@@ -691,21 +699,37 @@ function CentredHand({ hand, trump }: { hand: PlayState["hands"][Seat]; trump: S
 }
 
 /**
- * One seat's box: a caption title (always the same size), and optionally a button at the top right
- * (dummy's Show hand). The button is taller than the caption, so the box gives back that space:
- * less padding above, and no gap below the title row.
+ * One seat's box: a header at the top, centred: a title (always the same size), optionally a button
+ * beside it (dummy's Show hand) and a line under it (`subtitle`: who's there).
+ * The button is taller than the title, so the box gives back that space: less padding
+ * above, and no gap below the title row. The cards fill the rest, centred top to bottom, for a side
+ * box stretched to match the one opposite.
  *
  * The box whose turn it is (`active`): a light green tint, a thicker green border and the pulsing
  * turn dot on its title. The extra border is drawn inside the outline (an inset shadow), so the box
  * keeps its size and nothing shifts as the turn moves round.
  */
-function SeatBox({ title, active, action, children }: { title: string; active: boolean; action?: ReactNode; children: ReactNode }) {
+function SeatBox({
+  title,
+  subtitle,
+  active,
+  action,
+  children,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  active: boolean;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <Paper
       variant="outlined"
       sx={(t) => ({
         p: 1,
         ...(action && { pt: 0.5 }),
+        display: "flex",
+        flexDirection: "column",
         ...(active && {
           borderColor: "primary.main",
           // The outline doubled, inside the box.
@@ -714,14 +738,26 @@ function SeatBox({ title, active, action, children }: { title: string; active: b
         }),
       })}
     >
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: action ? 0 : 0.5 }}>
-        <Typography variant="caption" component="p" color={active ? "text.primary" : "text.secondary"} sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+      {/* The title the same size as the line under it, but in medium weight and full colour, so it
+          reads as the heading; no gap between the two, so they read as one header. */}
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 1, mb: action || subtitle ? 0 : 0.5 }}>
+        <Typography
+          variant="subtitle2"
+          component="p"
+          color="text.primary"
+          sx={{ display: "flex", alignItems: "center", gap: 0.75, textAlign: "center" }}
+        >
           {active && <TurnDot />}
           {title}
         </Typography>
         {action}
       </Box>
-      {children}
+      {subtitle && (
+        <Typography variant="body2" color="text.secondary" component="div" sx={{ textAlign: "center", mb: 0.5 }}>
+          {subtitle}
+        </Typography>
+      )}
+      <Box sx={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>{children}</Box>
     </Paper>
   );
 }
@@ -760,20 +796,10 @@ function TrickView({
   } as const;
 
   const table = (
-    <Box
-      sx={{
-        display: "grid",
-        gridTemplateAreas: '". top ." "left middle right" ". bottom ."',
-        // A fixed size, so the table doesn't jump about as cards come and go.
-        gridTemplateColumns: (t) => `repeat(3, ${t.spacing(5)})`,
-        gridTemplateRows: (t) => `repeat(3, ${t.spacing(7)})`,
-        gap: 0.5,
-        justifyContent: "center",
-      }}
-    >
+    <Box sx={trickTableSx}>
       {faceUp &&
         trick.cards.map(({ seat: s, card }) => (
-          <Box key={s} sx={{ gridArea: AREA[relationTo(seat, s)] }}>
+          <Box key={s} sx={trickPlaceSx(AREA[relationTo(seat, s)])}>
             <PlayingCard
               card={card}
               won={s === winner}
@@ -786,7 +812,7 @@ function TrickView({
 
   return (
     // Centred: the trick's cards centre their rank and suit by it.
-    <Box role="group" aria-label={`Trick ${number}`} sx={{ textAlign: "center" }}>
+    <Box role="group" aria-label={`Trick ${number}`} sx={{ textAlign: "center", alignSelf: "center" }}>
       {table}
     </Box>
   );

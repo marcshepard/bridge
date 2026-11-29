@@ -349,7 +349,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           back once it's played. The <strong>?</strong> beside <strong>Play</strong> sums this up.
         </li>
         <li>
-          The other players' boxes show their name, how many cards they have left, and that many cards face down.
+          The other players' boxes show their name and the cards they have left, face down.
         </li>
         <li>
           After the opening lead, dummy's cards are shown to everyone. Declarer plays dummy's cards as well as
@@ -509,12 +509,10 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         .
       </Typography>
 
-      <Heading>Telling the suits apart</Heading>
+      <Heading>Dark mode</Heading>
       <Typography sx={{ mb: 1 }}>
-        If clubs ♣ and spades ♠ look too alike, tap your initial at the top right and turn on{" "}
-        <strong>Green clubs</strong>. Clubs then show in green everywhere: your cards, the auction, the bidding
-        box and the explanations. Hearts and diamonds stay red, and spades black. The setting is kept on this
-        device. <strong>Dark mode</strong> is in the same menu.
+        Tap your initial at the top right and turn on <strong>Dark mode</strong> for light text on a dark
+        background. The setting is kept on this device.
       </Typography>
 
       <Heading>Put it on your home screen</Heading>

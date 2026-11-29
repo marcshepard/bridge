@@ -5,7 +5,7 @@ import { type Hand as HandT, type Seat, type Strain, type Suit, SEAT_NAMES, SUIT
 import { StrainSymbol, SUIT_NAMES } from "../controls/BridgeText";
 import { PlayerName } from "../controls/PlayerName";
 import { handSuitOrder } from "../labels";
-import { cardSuitColour, useGreenClubs } from "../suitColours";
+import { cardSuitColour } from "../suitColours";
 
 /** "AKT4" → "A K 10 4" */
 function ranks(suit: string): string {
@@ -74,7 +74,6 @@ interface TilesProps {
  * the cards beside it stay where they were.
  */
 export function HandTiles({ hand, trump, label = "Your cards", short = false, play, inPlay = false }: TilesProps) {
-  const greenClubs = useGreenClubs();
   const picked = play?.picked ? play.picked.suit + play.picked.rank : null;
   const cards = handSuitOrder(trump).flatMap((s) => [...hand[s]].map((r) => ({ suit: s, rank: r })));
   const strip = (k: number) => `calc(var(--strip) * ${k})`;
@@ -90,7 +89,7 @@ export function HandTiles({ hand, trump, label = "Your cards", short = false, pl
     borderColor: "card.edge",
     borderRadius: strip(0.18),
     boxShadow: 1,
-    color: cardSuitColour(suit, greenClubs),
+    color: cardSuitColour(suit),
     lineHeight: 1,
     textAlign: "left",
   }) as const;
@@ -292,30 +291,70 @@ export function CardBacksFan({ count }: { count: number }) {
 }
 
 /**
- * One hand, a suit per row: trumps first, then alternating colours (`handSuitOrder`). `large` is
- * for reading at arm's length while sorting real cards. A suit too long for the row wraps, and the
- * next line starts under its first card, not under the suit symbol.
+ * How much bigger than the cards beside them the suit symbols are, by `size`. At the smaller sizes
+ * it's the suit that's hard to make out (♣ against ♠), so the symbol gets a boost.
+ */
+const SUIT_SCALE = {
+  normal: 1,
+  diagram: 1.15,
+  // The suits kept at 25% bigger than h6 cards would be (about 25px), beside cards only 10% bigger.
+  side: (1.25 * 1.25) / 1.1,
+  large: 1,
+} as const;
+/** The cards' typography, by `size`. */
+const RANK_VARIANT = { normal: "body1", diagram: "body1", side: "body1", large: "h4" } as const;
+/** How much bigger than their typography the cards are, by `size`. */
+const RANK_SCALE = { normal: 1, diagram: 1, side: 1.1, large: 1 } as const;
+
+/**
+ * One hand, a suit per row: trumps first, then alternating colours (`handSuitOrder`). By `size`:
+ * - "normal": body text.
+ * - "diagram": the hand diagrams (SeatHand), with the suits a little bigger.
+ * - "side": dummy on your left or right during play, read across the table: the cards 10% bigger,
+ *   so a long suit still fits on a phone, and the suits bigger still (about 25px).
+ * - "large": for reading at arm's length while sorting real cards.
+ * A suit too long for the row wraps, and the next line starts under its first card, not under the
+ * suit symbol.
  */
 export function Hand({
   hand,
-  large = false,
+  size = "normal",
   trump = null,
 }: {
   hand: HandT;
-  large?: boolean;
+  size?: "normal" | "diagram" | "side" | "large";
   trump?: Strain | null;
 }) {
+  const large = size === "large";
+  const scale = SUIT_SCALE[size];
+  const variant = RANK_VARIANT[size];
+  const rankScale = RANK_SCALE[size];
   return (
     <Box sx={{ display: "grid", gap: large ? 0.5 : 0 }}>
       {handSuitOrder(trump).map((s) => (
         <Typography
           key={s}
-          variant={large ? "h4" : "body1"}
+          variant={variant}
           component="div"
           // The symbol in a column of its own, so a long suit's ranks wrap beside it, under its first card.
-          sx={{ display: "flex", gap: large ? 2 : 0.75 }}
+          sx={(t) => ({
+            display: "flex",
+            gap: t.spacing(large ? 2 : 0.75),
+            ...(rankScale !== 1 && { fontSize: `calc(${t.typography[variant].fontSize} * ${rankScale})` }),
+          })}
         >
-          <Box component="span" sx={{ flexShrink: 0 }}>
+          {/* A bigger symbol on a line exactly as tall as the cards' line (its line height scaled down
+              to match), so it's centred on the cards and the rows stay as close together. */}
+          <Box
+            component="span"
+            sx={(t) => ({
+              flexShrink: 0,
+              ...(scale !== 1 && {
+                fontSize: `${scale}em`,
+                lineHeight: `calc(${t.typography[variant].lineHeight} / ${scale})`,
+              }),
+            })}
+          >
             <StrainSymbol strain={s} />
           </Box>
           <Box component="span" sx={{ fontWeight: "fontWeightBold", minWidth: 0 }}>
@@ -370,7 +409,7 @@ export function SeatHand({
       </Typography>
       {/* Centred as a block, with the suits lined up on the left inside it. */}
       <Box sx={{ width: "fit-content", maxWidth: 1, mx: "auto", px: 1, py: 1 }}>
-        <Hand hand={hand} trump={trump} />
+        <Hand hand={hand} trump={trump} size="diagram" />
       </Box>
     </>
   );

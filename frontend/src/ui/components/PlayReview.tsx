@@ -22,7 +22,7 @@ import type { Board } from "../../providers/types";
 import { doubleDummy } from "../../services";
 import { recallDecision } from "../botMemory";
 import { ContractText, SUIT_NAMES, SuitString } from "../controls/BridgeText";
-import { PlayingCard } from "../controls/PlayingCard";
+import { PlayingCard, trickPlaceSx, trickTableSx } from "../controls/PlayingCard";
 import { SheetDialog } from "../controls/SheetDialog";
 import { relationTo } from "../labels";
 import { SeatFrame } from "../controls/Compass";
@@ -204,14 +204,7 @@ export function PlayReview({ board, contract, calls, cards, seat, names, bots, s
             <Box
               role="group"
               aria-label={`Trick ${trick + 1}`}
-              sx={{
-                display: "grid",
-                gridTemplateAreas: '". top ." "left middle right" ". bottom ."',
-                gridTemplateColumns: (th) => `repeat(3, ${th.spacing(5)})`,
-                gridTemplateRows: (th) => `repeat(3, ${th.spacing(7)})`,
-                gap: 0.5,
-                justifyContent: "center",
-              }}
+              sx={trickTableSx}
             >
               {theTrick.cards.map(({ seat: s, card }, k) => {
                 const i = trick * 4 + k;
@@ -222,7 +215,7 @@ export function PlayReview({ board, contract, calls, cards, seat, names, bots, s
                     onClick={() => setPicked(i)}
                     aria-pressed={i === at}
                     aria-label={`${SEAT_NAMES[s]}${k === 0 ? " led" : ""}: ${card.rank === "T" ? "10" : card.rank} of ${SUIT_NAMES[card.suit]}${m ? `, ${PLAY_MARKS[m].name}` : ""}. Show what it was`}
-                    sx={{ gridArea: AREA[relationTo(seat, s)], borderRadius: 1, "&.Mui-focusVisible": { outline: (th) => `${th.spacing(0.25)} solid ${th.palette.primary.main}` } }}
+                    sx={{ ...trickPlaceSx(AREA[relationTo(seat, s)]), borderRadius: 1, "&.Mui-focusVisible": { outline: (th) => `${th.spacing(0.25)} solid ${th.palette.primary.main}` } }}
                   >
                     <PlayingCard
                       card={card}

@@ -243,10 +243,8 @@ tablet or computer).
 
 **Header (every screen):** app icon and name, help, and an avatar showing the first letter of your
 display name ("?" until you set one). While a game is on screen, the icon and name are one button
-that goes Home, keeping the game current. The avatar menu has the light/dark/system theme switch,
-**Green clubs** (off by default, kept on the device: ♣ in green everywhere, so it can't be mistaken
-for ♠; the colours are `palette.clubs` and `palette.card.green` in `theme.ts`, and every suit
-colour goes through `ui/suitColours.ts`) and **Leave game** (enabled only while you're in a game).
+that goes Home, keeping the game current. The avatar menu has the light/dark/system theme switch
+(every suit colour goes through `ui/suitColours.ts`) and **Leave game** (enabled only while you're in a game).
 
 **Home:** On first use it asks for your **display name**; after that it shows your name (editable)
 and the actions **Start a game**, **Join a game** and **Practice with bots**. With a game current,
@@ -459,7 +457,24 @@ played. If a board somehow hasn't started, the owner has **Play online**.
 - **Cards and bids aren't selectable text** (`.no-select` in `theme.ts`): Chrome on Android looks
   up tapped text ("Touch to Search") when it isn't a button, as your cards are when it isn't your
   turn.
-- **The trick:** a fixed-size compass in the middle. Friendlier than tournament rules: a finished
+- **Seat boxes:** the left and right boxes stretch to the same height (a dummy there is much
+  taller than a closed hand), with the trick centred between them. Each box's header sits at the
+  top, centred: the title ("Dummy: West") in `subtitle2`, and under it who's there ("Bot"), with no
+  card count (it's the same for everyone but those who've played to the trick, which the trick
+  shows). The cards are centred top to bottom in the rest. A dummy on your left or right is a
+  suit-per-row list (`Hand` size "side"): cards 10% bigger than body text and suits bigger still,
+  so ♣ and ♠ are easy to tell apart across the table. On a phone, screens have 8px side margins
+  (`MuiContainer` in `theme.ts`) to give these boxes room for a long suit on one line.
+- **Readable suits at small sizes** (replacing the old Green clubs switch): where suits are small,
+  the symbol is drawn bigger than the ranks beside it: the trick's cards (`PlayingCard`: a 20px rank
+  over a 34px suit, like a real card's pip), the hand diagrams (`Hand` size "diagram", suits 15%
+  bigger) and the side dummy. A bigger symbol gets a line height scaled to match its row, so it's
+  centred on the ranks. The auction's calls are `h6` (20px).
+- **The trick:** a fixed-size compass in the middle. The cards (52×72px) are bigger than their
+  places, so neighbours overlap a little at the corners, as on a real table: yours on top, then the
+  two opponents', then partner's, so each covers only the bottom corners of the one under it and
+  every rank and suit stays in view (`trickTableSx` and `trickPlaceSx` in `PlayingCard.tsx`, shared
+  with the play review's replay). Friendlier than tournament rules: a finished
   trick shows face up for 3 seconds (`TURN_OVER_MS`; 2 was too short, players kept reopening it),
   then goes face down onto the pile (or as soon as anyone plays to the next trick). A bot's lead
   takes those 3 seconds as its pause (not 3 and then its 2), so it lands as the table clears. The pile sits in a fixed-height row under the trick row (`TrickRow`), so nothing

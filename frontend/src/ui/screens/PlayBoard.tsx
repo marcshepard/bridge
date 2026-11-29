@@ -364,7 +364,7 @@ export function PlayBoard(p: Props) {
         <Section title={`Your hand (${hcp(board.hands[seat])} HCP)`} id="your-hand" tight>
           {/* A suit per row in big type, for reading at arm's length while sorting real cards. */}
           <Panel>
-            <Hand hand={board.hands[seat]} large trump={p.contract?.contract.strain ?? null} />
+            <Hand hand={board.hands[seat]} size="large" trump={p.contract?.contract.strain ?? null} />
           </Panel>
         </Section>
       </Screen>
