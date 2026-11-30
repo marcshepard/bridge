@@ -375,7 +375,8 @@ played. If a board somehow hasn't started, the owner has **Play online**.
   button (before a level is picked). Tap a level then a strain (or Pass, X, XX), and the call
   shows at the bottom with one contained button to make it ("Submit 3♥", "Submit Pass"); no undo.
   Under it, what the picked call means by your side's card (EPBot reading the auction with the
-  call added, the same reading as the bidding review; "(alerted)" for an artificial call), and,
+  call added, the same reading as the bidding review, in one line by `core/bidding/explain.ts`:
+  "1M-3M inviting. 10–12 points, 3+ ♥."; "Alerted." after an artificial call), and,
   with Bot hints on, "✓ The bot would bid this too" when the pick matches the bot's call for your
   hand (worked out as your turn starts, by the same engine as the review).
   Nothing when it doesn't: a nudge to try bids, not the answer. On

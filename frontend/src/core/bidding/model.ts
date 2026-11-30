@@ -25,6 +25,8 @@ export interface Shown {
   balanced: boolean;
   /** Suits shown to be of at least this quality (an overcall's suit); absent says nothing. */
   quality?: Partial<Record<Suit, SuitQuality>>;
+  /** Stoppers shown or denied (for notrump); absent says nothing. */
+  stoppers?: Partial<Record<Suit, "shown" | "denied">>;
 }
 
 /** Does a suit's holding (ranks, any order) meet a quality? */

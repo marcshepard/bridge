@@ -30,7 +30,8 @@ public static partial class Interop
     /// <summary>
     /// op "bid": { seat, hand, dealer, vul, calls, ns, ew, scoring } → the bot's call for seat.
     /// op "review": { hands, dealer, vul, calls, ns, ew, scoring } → each call read, with what the
-    ///   bidding had shown before it and what the bot holding that seat's hand would have bid.
+    ///   bidding had shown before it, what the bot holding that seat's hand would have bid, and how
+    ///   it weighed that call (its estimate for each strain).
     /// op "read": { seat, hand, dealer, vul, calls, ns, ew, scoring } → each call as seat reads it,
     ///   and what every hand has shown at the end.
     /// op "conventions": { system } → every convention EPBot knows, and whether it's on by default.
@@ -102,8 +103,9 @@ public static partial class Interop
             var b = Player(q, at, hands[at]);
             Replay(b, q, i);
             int botCall = b.get_bid();
+            var estimate = Estimate(b);
             b.set_bid(at, botCall, "");
-            out_.Add((JsonNode)new JsonObject { ["made"] = made, ["before"] = before, ["bot"] = Info(b, at, botCall) });
+            out_.Add((JsonNode)new JsonObject { ["made"] = made, ["before"] = before, ["bot"] = Info(b, at, botCall), ["estimate"] = estimate });
         }
         return out_;
     }
@@ -182,8 +184,9 @@ public static partial class Interop
     static JsonArray AllShown(EPBot p) => new(Enumerable.Range(0, 4).Select(s => (JsonNode)Shown(p, s)).ToArray());
 
     /// <summary>
-    /// What the auction has shown about a seat (public information, positions 0–3): total points and
-    /// suit lengths, clubs to spades. Feature 402–403 is EPBot's range of total points.
+    /// What the auction has shown about a seat (public information, positions 0–3): points, suit
+    /// lengths and stoppers, clubs to spades. Feature 402–403 is EPBot's range of points (its "total
+    /// points"); a stopper is above 0 when shown, below 0 when denied.
     /// </summary>
     static JsonObject Shown(EPBot p, int pos)
     {
@@ -191,10 +194,28 @@ public static partial class Interop
         return new JsonObject
         {
             ["points"] = new JsonArray(f[402], f[403]),
-            ["min"] = new JsonArray(p.get_info_min_length(pos).Take(4).Select(x => (JsonNode)x).ToArray()),
-            ["max"] = new JsonArray(p.get_info_max_length(pos).Take(4).Select(x => (JsonNode)x).ToArray()),
+            ["min"] = Ints(p.get_info_min_length(pos).Take(4)),
+            ["max"] = Ints(p.get_info_max_length(pos).Take(4)),
+            ["stoppers"] = Ints(p.get_info_stoppers(pos).Take(4)),
         };
     }
+
+    /// <summary>
+    /// How the bot weighed its last call (asked right after get_bid, before the call is made), for
+    /// each strain, clubs to notrump: its side's points together, the levels it expected to make
+    /// (likeliest, and the range either side) and the score it expected there. Not documented by
+    /// EPBot; read from what it returns over the harness's deals (docs/BOT.md, "Explaining a call").
+    /// </summary>
+    static JsonObject Estimate(EPBot p) => new()
+    {
+        ["points"] = Ints(p.evaluation_total_points().Take(5)),
+        ["level"] = Ints(p.evaluation_probable_level().Take(5)),
+        ["more"] = Ints(p.evaluation_more_probable_level().Take(5)),
+        ["less"] = Ints(p.evaluation_less_probable_level().Take(5)),
+        ["score"] = Ints(p.evaluation_probable_score().Take(5)),
+    };
+
+    static JsonArray Ints(IEnumerable<int> xs) => new(xs.Select(x => (JsonNode)x).ToArray());
 
     static int Vul(string v) => v switch { "None" => 0, "EW" => 1, "NS" => 2, "Both" => 3, _ => throw new ArgumentException($"vulnerability {v}") };
 

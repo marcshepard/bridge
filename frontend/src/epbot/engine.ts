@@ -8,17 +8,28 @@
 // from the files on disk.
 
 import { type Call, callCode, parseCall } from "../core/auction";
-import type { BiddingEngine, Deal, ReadCall, ReviewedCall, Scoring, Systems } from "../core/bidding/engine";
+import type { BiddingEngine, Deal, Estimate, ReadCall, ReviewedCall, Scoring, StrainEstimate, Systems } from "../core/bidding/engine";
 import { type Shown, unknownHand } from "../core/bidding/model";
 import { type SystemName, EPBOT_SYSTEM, epbotCard, systemFor } from "../core/bidding/system";
 import { handToString } from "../core/deal";
 import { type Hand, type Seat, SEATS } from "../core/types";
 
-/** What EPBot says a hand has shown: total points and suit lengths, clubs to spades. */
+/** What EPBot says a hand has shown: points, suit lengths and stoppers, clubs to spades. */
 interface RawShown {
   points: [number, number];
   min: [number, number, number, number];
   max: [number, number, number, number];
+  /** Above 0: a stopper shown; below 0: denied. */
+  stoppers?: [number, number, number, number];
+}
+
+/** How the bot weighed a call, for each strain, clubs to notrump (Interop.cs, Estimate). */
+interface RawEstimate {
+  points: number[];
+  level: number[];
+  more: number[];
+  less: number[];
+  score: number[];
 }
 
 interface RawCall {
@@ -42,7 +53,22 @@ export function toShown(raw: RawShown): Shown {
   const [lo, hi] = raw.points;
   // EPBot leaves a hand it knows nothing about at 0–0 (or with the top at 37 or more).
   if (hi > 0 && lo <= hi && (lo > 0 || hi < 37)) s.strength = [{ kind: "length", range: [Math.max(0, lo), Math.min(37, hi)] }];
+  const stoppers: NonNullable<Shown["stoppers"]> = {};
+  EPBOT_SUITS.forEach((suit, i) => {
+    const v = raw.stoppers?.[i] ?? 0;
+    if (v !== 0) stoppers[suit] = v > 0 ? "shown" : "denied";
+  });
+  if (Object.keys(stoppers).length) s.stoppers = stoppers;
   return s;
+}
+
+/** The bot's estimate in our terms, by strain. */
+export function toEstimate(raw: RawEstimate): Estimate {
+  const one = (i: number): StrainEstimate => {
+    const levels = [raw.level[i]!, raw.more[i]!, raw.less[i]!];
+    return { points: raw.points[i]!, likely: raw.level[i]!, levels: [Math.min(...levels), Math.max(...levels)], score: raw.score[i]! };
+  };
+  return { C: one(0), D: one(1), H: one(2), S: one(3), NT: one(4) };
 }
 
 const SYMBOLS: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
@@ -92,7 +118,7 @@ export class EpbotEngine implements BiddingEngine {
   }
 
   review(hands: Record<Seat, Hand>, deal: Deal, calls: Call[], systems: Systems, scoring?: Scoring): ReviewedCall[] {
-    const raw = this.call<{ made: RawCall; before: RawShown[]; bot: RawCall }[]>("review", {
+    const raw = this.call<{ made: RawCall; before: RawShown[]; bot: RawCall; estimate?: RawEstimate }[]>("review", {
       ...this.request(deal, calls, systems, scoring),
       hands: SEATS.map((s) => handToString(hands[s])),
     });
@@ -100,7 +126,15 @@ export class EpbotEngine implements BiddingEngine {
       const seat = seatOf(deal.dealer, i);
       const made = this.readCall(r.made, seat);
       const bot = this.readCall(r.bot, seat);
-      return { seat, call: made.call, made, shownBefore: bySeat(r.before), bot, agrees: callCode(bot.call) === callCode(made.call) };
+      return {
+        seat,
+        call: made.call,
+        made,
+        shownBefore: bySeat(r.before),
+        bot,
+        agrees: callCode(bot.call) === callCode(made.call),
+        ...(r.estimate && { estimate: toEstimate(r.estimate) }),
+      };
     });
   }
 

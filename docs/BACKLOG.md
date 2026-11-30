@@ -76,12 +76,10 @@ instead, in both the bots' play and the review.
 The bots bid with EPBot ([BOT.md](BOT.md), "Bidding: EPBot"). We can't change its bidding, so what's
 left is around it:
 
-- **Better words for its calls.** Its meanings are short ("NT style", "5+ ♠", and "calculated bid"
-  for its judgment calls). The review adds the points and lengths each call showed. Learner's
-  wording for the common labels, or a sentence built from what the call showed ("15–17 points,
-  balanced"), would read better.
-- **Why a judgment call.** "Calculated bid" says nothing about why. EPBot has more it can tell (its
-  `evaluation_*` and `get_probable_level*` calls, not used yet), which might explain a choice.
+- **Clearer answer codes.** Answers to conventions keep EPBot's codes ("A=1/5 or 4/5", "Q(H)=0"),
+  and a few labels are cryptic ("10+ HCP if fit or 6+; 12+ F", "1M-3M inviting"). We decided
+  against a table of our own words for his (fragile; BOT.md, "Explaining a call"), so this is one
+  to raise with Edward.
 - **More choices on the settings page.** Only the common ones are editable; any of the rest EPBot
   plays could become a choice when someone asks (a name in `CONVENTIONS` in `core/bidding/system.ts`).
 - **Matchpoints.** The bots weigh close calls in IMPs everywhere. EPBot can use matchpoints; pass the

@@ -7,7 +7,7 @@
 
 import { type Call, isAuctionOver } from "../auction";
 import { SEATS } from "../types";
-import type { Hand, Seat, Vulnerability } from "../types";
+import type { Hand, Seat, Strain, Vulnerability } from "../types";
 import { type Shown, unknownHand } from "./model";
 import type { SystemName, SystemSettings, TableSystems } from "./system";
 
@@ -46,7 +46,23 @@ export interface ReviewedCall {
   bot: ReadCall;
   /** The call matches what the bot would have bid. */
   agrees: boolean;
+  /** How the bot weighed its call (`bot`) with this seat's hand: its estimate for each strain. */
+  estimate?: Estimate;
 }
+
+/** The bot's estimate of one strain for its side: what it weighs a judgment call by. */
+export interface StrainEstimate {
+  /** The side's points together, as the bot counts them with this strain as trumps. */
+  points: number;
+  /** The level it thought the side likeliest to make (0 or less: not even one). */
+  likely: number;
+  /** The levels it thought possible, lowest and highest (the likeliest included). */
+  levels: [number, number];
+  /** The score it expected there, for its side. */
+  score: number;
+}
+
+export type Estimate = Record<Strain, StrainEstimate>;
 
 export interface BiddingEngine {
   /** The bot's call for `seat`, holding `hand`, after `calls`. */

@@ -10,9 +10,9 @@ import { Alert, Box, Button, Chip, IconButton, Paper, Stack, Typography } from "
 import { useMemo, useState } from "react";
 import { type Call, callName } from "../../core/auction";
 import type { ReadCall, ReviewedCall } from "../../core/bidding/engine";
-import { type Shown, rangeWords } from "../../core/bidding/model";
+import { type CallWords, explainCall, isJudgment, judgmentWords, oneLine, shownWords } from "../../core/bidding/explain";
 import type { TableSystems } from "../../core/bidding/system";
-import { type Seat, SEATS, SEAT_NAMES, SUITS, SUIT_SYMBOLS } from "../../core/types";
+import { type Seat, SEATS, SEAT_NAMES } from "../../core/types";
 import type { Board } from "../../providers/types";
 import { CallText, SuitString } from "../controls/BridgeText";
 import { SheetDialog } from "../controls/SheetDialog";
@@ -97,10 +97,12 @@ export function BiddingReview({ board, calls, seat, names, bots, systems, onSyst
       <MarkLegend marks={marks} />
       {open !== null && review?.[open] && (
         <CallDialog
-          r={review[open]}
+          review={review}
+          i={open}
           me={seat}
           names={names}
           isMine={!meaningsOnly && mine(review[open])}
+          showWhy={!meaningsOnly}
           onPrev={open > 0 ? () => setOpen(open - 1) : undefined}
           onNext={open < review.length - 1 ? () => setOpen(open + 1) : undefined}
           onClose={() => setOpen(null)}
@@ -110,14 +112,34 @@ export function BiddingReview({ board, calls, seat, names, bots, systems, onSyst
   );
 }
 
-/** What a call means, in the engine's words, with "Alerted" for an artificial or unusual call. */
-function Meaning({ c, variant }: { c: ReadCall; variant?: "body2" }) {
+/** The calls as made, for reading call `i` (or, with `instead`, the bot's call in its place) in context. */
+function wordsAt(review: ReviewedCall[], i: number, instead?: ReadCall): CallWords {
+  const r = review[i]!;
+  const calls = review.slice(0, i).map((x) => x.made);
+  return explainCall([...calls, instead ?? r.made], i, r.shownBefore[r.seat]);
+}
+
+/**
+ * What a call means: its name (the engine's, or "Natural" / "Judgment call"), "Alerted" for an
+ * artificial or unusual call, which convention of partner's it answers, and what it shows.
+ */
+function Meaning({ c, w, variant }: { c: ReadCall; w: CallWords; variant?: "body2" }) {
   return (
     <>
-      <Typography variant={variant}>
-        <SuitString text={meaningOf(c)} />
+      <Typography variant={variant} sx={{ fontWeight: "fontWeightMedium" }}>
+        <SuitString text={w.heading} />
+        {c.alert && <Chip size="small" label="Alerted" sx={{ ml: 1 }} />}
       </Typography>
-      {c.alert && <Chip size="small" label="Alerted" sx={{ mt: 0.5 }} />}
+      {w.answers && (
+        <Typography variant="body2" color="text.secondary">
+          <SuitString text={w.answers} />
+        </Typography>
+      )}
+      {w.shows && (
+        <Typography variant={variant}>
+          Shows <SuitString text={w.shows} />
+        </Typography>
+      )}
     </>
   );
 }
@@ -127,7 +149,8 @@ function Meaning({ c, variant }: { c: ReadCall; variant?: "body2" }) {
  * the auction during the bidding (a dialog there would cover the auction and your hand, which you
  * want to read it against). Meanings only. Closed with its ×, or replaced by tapping another call.
  */
-export function CallMeaning({ r, me, onClose }: { r: ReviewedCall; me: Seat; onClose: () => void }) {
+export function CallMeaning({ review, i, me, onClose }: { review: ReviewedCall[]; i: number; me: Seat; onClose: () => void }) {
+  const r = review[i]!;
   const whose = r.seat === me ? "your" : `${SEAT_NAMES[r.seat]}'s`;
   return (
     <Paper variant="outlined" sx={{ mt: 1, p: 1.5, pr: 0.5 }} aria-live="polite">
@@ -140,7 +163,7 @@ export function CallMeaning({ r, me, onClose }: { r: ReviewedCall; me: Seat; onC
         </IconButton>
       </Box>
       <Box sx={{ pr: 1 }}>
-        <Meaning c={r.made} variant="body2" />
+        <Meaning c={r.made} w={wordsAt(review, i)} variant="body2" />
       </Box>
       <Box sx={{ mt: 1, pr: 1 }}>
         <ShownBefore r={r} me={me} small />
@@ -150,23 +173,30 @@ export function CallMeaning({ r, me, onClose }: { r: ReviewedCall; me: Seat; onC
 }
 
 function CallDialog({
-  r,
+  review,
+  i,
   me,
   names,
   isMine,
+  showWhy,
   onPrev,
   onNext,
   onClose,
 }: {
-  r: ReviewedCall;
+  review: ReviewedCall[];
+  i: number;
   me: Seat;
   names: Record<Seat, string>;
   isMine: boolean;
+  /** Why a judgment call was made, from the bot's view of the hand: only once every hand is known. */
+  showWhy: boolean;
   onPrev?: () => void;
   onNext?: () => void;
   onClose: () => void;
 }) {
-  const shows = describeShown(r.made.shown);
+  const r = review[i]!;
+  // The bot's estimate explains a judgment call only if the bot would have made it too.
+  const why = showWhy && r.agrees && isJudgment(r.made) && r.estimate ? judgmentWords(r.call, r.estimate) : null;
   return (
     <SheetDialog
       open
@@ -192,15 +222,15 @@ function CallDialog({
           <Typography variant="subtitle2" component="h3" color="text.secondary">
             What it means
           </Typography>
-          <Meaning c={r.made} />
-          {shows && (
+          <Meaning c={r.made} w={wordsAt(review, i)} />
+          {why && (
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              So far this hand has shown: <SuitString text={shows} />
+              <SuitString text={why} />
             </Typography>
           )}
         </Box>
 
-        {isMine && <BotVerdict r={r} />}
+        {isMine && <BotVerdict review={review} i={i} />}
 
         <ShownBefore r={r} me={me} />
       </Stack>
@@ -208,12 +238,20 @@ function CallDialog({
   );
 }
 
-/** For your own call: whether the bot would have bid the same, and if not, what and what it means. */
-function BotVerdict({ r }: { r: ReviewedCall }) {
+/** For your own call: whether the bot would have bid the same, and if not, what, what it means and (a judgment call) why. */
+function BotVerdict({ review, i }: { review: ReviewedCall[]; i: number }) {
+  const r = review[i]!;
   if (r.agrees) return <Alert severity="success">The bot would bid the same.</Alert>;
+  const why = isJudgment(r.bot) && r.estimate ? judgmentWords(r.bot.call, r.estimate) : null;
   return (
     <Alert severity="warning">
-      The bot would have bid <strong>{callName(r.bot.call)}</strong>: <SuitString text={meaningOf(r.bot)} />.
+      The bot would have bid <strong>{callName(r.bot.call)}</strong>: <SuitString text={oneLine(wordsAt(review, i, r.bot))} />
+      {why && (
+        <>
+          {" "}
+          <SuitString text={why} />
+        </>
+      )}
     </Alert>
   );
 }
@@ -224,7 +262,7 @@ function BotVerdict({ r }: { r: ReviewedCall }) {
  * anything yet. `small`: body2 text, for the panel.
  */
 export function ShownBefore({ r, me, small = false }: { r: ReviewedCall; me: Seat; small?: boolean }) {
-  const known = SEATS.filter((s) => describeShown(r.shownBefore[s]));
+  const known = SEATS.filter((s) => shownWords(r.shownBefore[s]));
   if (known.length === 0) return null;
   return (
     <Box>
@@ -235,36 +273,11 @@ export function ShownBefore({ r, me, small = false }: { r: ReviewedCall; me: Sea
         {known.map((s) => (
           <li key={s}>
             <Typography variant={small ? "body2" : "body1"}>
-              {seatWithRelation(me, s)}: <SuitString text={describeShown(r.shownBefore[s])!} />
+              {seatWithRelation(me, s)}: <SuitString text={shownWords(r.shownBefore[s])!} />
             </Typography>
           </li>
         ))}
       </Box>
     </Box>
   );
-}
-
-/** A call's meaning as a sentence; a call the engine gives no words to (most passes) says what it shows instead. */
-function meaningOf(c: ReadCall): string {
-  if (c.meaning) return c.meaning.charAt(0).toUpperCase() + c.meaning.slice(1);
-  if (c.call.kind === "pass") return "Nothing more to say.";
-  return describeShown(c.shown) ?? "Natural.";
-}
-
-/** What the auction has shown about a hand, in a line ("12–21 points · 5+ ♠"), or null if nothing yet. */
-export function describeShown(s: Shown): string | null {
-  const parts: string[] = [];
-  if (s.hcp[0] > 0 || s.hcp[1] < 37) parts.push(rangeWords(s.hcp, "HCP"));
-  for (const strength of s.strength ?? []) {
-    const unit = strength.kind === "length" ? "points" : `points with a ${SUIT_SYMBOLS[strength.suit]} fit`;
-    parts.push(rangeWords(strength.range, unit));
-  }
-  for (const suit of SUITS) {
-    const [lo, hi] = s.len[suit];
-    if (lo > 0 && hi < 13) parts.push(lo === hi ? `${lo} ${SUIT_SYMBOLS[suit]}` : `${lo}–${hi} ${SUIT_SYMBOLS[suit]}`);
-    else if (lo > 0) parts.push(`${lo}+ ${SUIT_SYMBOLS[suit]}`);
-    else if (hi < 13) parts.push(`at most ${hi} ${SUIT_SYMBOLS[suit]}`);
-  }
-  if (s.balanced) parts.push("balanced");
-  return parts.length ? parts.join(" · ") : null;
 }

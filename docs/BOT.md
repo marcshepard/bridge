@@ -173,10 +173,44 @@ frontend/src/core/bidding/
   in the hints and in the review. EPBot's player has a finalizer (for card-play helpers bidding
   never starts); single-threaded WebAssembly runs finalizers only when idle, so they piled up and
   ran out of memory after about 7,000 calls. `GC.SuppressFinalize` frees each at once.
-- **What a call shows** comes from EPBot's public information for each seat: total points
-  (feature 402–403) and the minimum and maximum length in each suit. Points include distribution,
-  so they're `Shown.strength` of kind "length"; HCP are left open. The card play deals the hidden
-  hands to fit these (stage 4), and the review writes them out ("15–17 points · 2–5 ♠").
+- **What a call shows** comes from EPBot's public information for each seat: its points range
+  (feature 402–403, which it calls "total points"; for a notrump call it's the HCP range, 15–17 for
+  1NT), the minimum and maximum length in each suit, and stoppers shown or denied. They're
+  `Shown.strength` of kind "length" (HCP are left open) and `Shown.stoppers`. EPBot has no
+  separate HCP range. The card play deals the hidden hands to fit these (stage 4), and the review
+  puts them into words (below).
+
+### Explaining a call
+
+`core/bidding/explain.ts` turns EPBot's reading into a newcomer's words, kept short: what the call
+is, what it adds, and for a judgment call why. Decided 30 November 2026 from every call EPBot made
+on the `quick` and `weak-dev` deals (24,685 calls).
+
+- **EPBot's own name for a call, with no table of its words.** Its labels already name the
+  convention ("Stayman", "Jacoby 2NT", "Michaels Cuebid") and the type of double ("takeout
+  double", "penalty", "reopening double", "negative double"), so they show as written, tidied
+  (suit symbols, a capital, "SMOLEN" as "Smolen"). Only its two catch-all labels are replaced:
+  "bidable suit" (natural; 23% of bids) becomes "Natural" and "calculated bid" (19%) becomes
+  "Judgment call". If either is renamed in a later version it simply shows as written. The cost:
+  its terse answer codes stay ("A=1/5 or 4/5" for a Blackwood answer); better words for those
+  have to come from EPBot.
+- **The convention a call answers:** partner's call two before, when alerted ("Answers partner's
+  2♣ (Stayman)"), unless partner was answering an alerted call of ours (Blackwood, then the
+  slam). EPBot names the asking bid but not the answer, so this comes from the alert flag.
+- **What it adds, briefly:** only what this call adds to its maker's earlier calls: points (HCP
+  once the hand is shown balanced), "balanced hand", suits of 3+ cards, stoppers; never "at most"
+  limits (those belong on the system page) and nothing the call's name already says. A top of 26
+  or more reads as no top ("12+ points").
+- **Why a judgment call,** from EPBot's own estimate, asked right after it chooses its call
+  (`Interop.cs`, `Estimate`; undocumented, read from what it returns): for each strain, the side's
+  points together, the level it expected to make (likeliest, and the range) and the expected
+  score. Shown only in the review after the board (it comes from the bidder's cards), only when
+  the call is the bot's own, and only for a bid in the strain it rated best and no higher than it
+  thought possible: 83% of its judgment bids. Otherwise the estimate doesn't explain the call (a
+  cue bid on the way to slam, a raise to show support), so nothing is said.
+- **Not used:** `get_info_meaning_extended` (our ranges as a sentence), honours, strength, suit
+  power and probable length (almost always zero), `evaluation_internal_explanation` (a debugging
+  trace in Polish). Passes have no label; they say "Nothing more to say", or what they showed.
 - **Settings → EPBot:** `epbotCard` sends the system (EPBot's 1 for SAYC, 0 for 2/1) and only the
   conventions that differ from that system's defaults; a choice turns its option's convention on
   and the others off.
@@ -189,9 +223,9 @@ frontend/src/core/bidding/
 
 ### Limits
 
-- **Its words are short:** "NT style", "5+ ♠", "Stayman", and "calculated bid" for its judgment
-  calls. The review adds what each call showed. A bid the engine gives no words to reads as what
-  it showed, or "Natural."
+- **Its words are short:** "NT style", "5+ ♠", "Stayman", and codes for answers ("A=1/5 or 4/5").
+  We add what each call showed and why a judgment call was made ("Explaining a call"), but don't
+  rewrite its words.
 - **We can't change its bidding.** A call we think wrong can go to Edward (GitHub issues on his
   repository, or email); we don't patch it.
 - **Its SAYC isn't the yellow card exactly:** it plays extras by default (Bergen raises, splinters,
@@ -227,7 +261,8 @@ generation, 2019), where more copies barely help. Devices differ about tenfold.
   their calls after a short pause. Their hands aren't shown.
 - **Practice with bots** on Home: pick the built-in game or upload one, then **Bidding only** or
   **Bidding and play**, and whether you bid South or watch the bots bid all four seats.
-- **Bot hints** (the avatar menu): before you bid, whether the bot would bid it too.
+- **Bot hints** (the avatar menu): before you bid, whether the bot would bid it too (with
+  Confirm bids on; with it off there's no hint during the auction).
 - **The bidding review:** the auction; tapping a call shows what it means, what that hand had shown
   so far, what the bidding had shown about every hand before it, and for your calls whether the bot
   would have bid the same and, if not, what. Your calls the bot would have bid differently are

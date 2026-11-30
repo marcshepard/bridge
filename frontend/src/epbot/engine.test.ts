@@ -41,6 +41,21 @@ describe("EPBot", () => {
     expect(review[2]!.shownBefore.N.strength?.[0]?.range).toEqual([15, 17]);
   });
 
+  it("says how it weighed a judgment call, and which stoppers a call showed", () => {
+    // 1NT–3NT with 10 HCP and no major: notrump rated best, game likely (Interop.cs, Estimate).
+    const hands = parsePbnDeal("N:AQ.987.9843.AKQ8 K875.QJ62.K65.65 KT8.QJ6.A954.T73 J96432.AKT54.QJ.");
+    const review = epbot.review(hands, { dealer: "N", vul: "None" }, calls("1NT PASS 3NT PASS PASS PASS"), both);
+    const threeNt = review[2]!;
+    expect(threeNt.agrees).toBe(true);
+    expect(threeNt.estimate).toBeDefined();
+    const nt = threeNt.estimate!.NT;
+    expect(nt.score).toBeGreaterThan(0);
+    expect(nt.likely).toBe(3);
+    // Fourth suit, then 3NT: opener shows a heart stopper.
+    const r = epbot.read(parseHand("AQ874.K5.AJ63.82"), "N", { dealer: "N", vul: "None" }, calls("1S PASS 2C PASS 2D PASS 2H PASS 3NT"), both);
+    expect(r.calls[8]!.shown.stoppers?.H).toBe("shown");
+  });
+
   it("plays the card's choices: a 3NT opening is Gambling only when the card says so", () => {
     const hand = parseHand("5.92.84.AKQJT732");
     const deal = { dealer: "N" as const, vul: "None" as const };

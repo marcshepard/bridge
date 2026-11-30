@@ -10,12 +10,13 @@
 import { Box, Button, Typography } from "@mui/material";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { type Call, auctionResult, canCall, isAuctionOver, sameCall, toCall } from "../../core/auction";
+import { explainCall, oneLine } from "../../core/bidding/explain";
 import type { TableSystems } from "../../core/bidding/system";
 import { hcp } from "../../core/deal";
 import { type Seat, type Strain, STRAINS, SEAT_NAMES } from "../../core/types";
 import type { Board } from "../../providers/types";
 import { AuctionTable } from "../components/Auction";
-import { CallMeaning, describeShown, useReviewedAuction } from "../components/BiddingReview";
+import { CallMeaning, useReviewedAuction } from "../components/BiddingReview";
 import { HandTiles } from "../components/Hand";
 import { CallText, ContractText, StrainSymbol, SuitString, callWords } from "../controls/BridgeText";
 import { ChoiceGroup } from "../controls/ChoiceGroup";
@@ -93,32 +94,25 @@ export function BidHand(p: Props) {
   // What the bot would bid with your hand here, worked out as your turn starts (the same engine as
   // the bidding review, so the two agree). Only used to say so when your pick matches: a nudge, not
   // the answer.
-  // Only with Bot hints on (the avatar menu).
+  // Only with Bot hints on (the avatar menu), and only with Confirm bids on: with it off a bid goes
+  // as soon as it's tapped, so there's no pick to show the hint on (the review after the board
+  // still compares every bid).
   const hints = useBotHints();
   const confirm = useConfirmBids();
   const [botCall, setBotCall] = useState<Call | null>(null);
-  // The same answer as a promise, for the word after a bid made with one tap (it may still be working).
-  const botCallLater = useRef<Promise<Call> | null>(null);
   useEffect(() => {
     setBotCall(null);
-    botCallLater.current = null;
     if (!mine || !hints || !engine) return;
-    const call = engine.bid(board.hands[seat], seat, deal, calls, p.systems).call;
-    botCallLater.current = Promise.resolve(call);
-    setBotCall(call);
+    setBotCall(engine.bid(board.hands[seat], seat, deal, calls, p.systems).call);
   }, [mine, calls.length, hints, engine]);
-  // With Confirm bids off there's no pick to show the hint on, so it comes after the bid: whether
-  // the bot would have bid the same, and if not, what. Only until the next bid (`at`: the number of
-  // calls once yours is in), or it would read as a comment on that one.
-  const [after, setAfter] = useState<{ call: Call; bot: Call; at: number } | null>(null);
-  const showAfter = after !== null && after.at === calls.length;
 
   // The picked bid read as partner would read it: the auction with it added, by your side's card.
   const meaning = useMemo(() => {
     if (!picked || !engine) return null;
     try {
-      const read = engine.read(board.hands[seat], seat, deal, [...calls, picked], p.systems).calls[calls.length];
-      return read ? { call: picked, read } : null;
+      const all = engine.read(board.hands[seat], seat, deal, [...calls, picked], p.systems).calls;
+      const read = all[calls.length];
+      return read ? { call: picked, read, words: oneLine(explainCall(all, calls.length)) } : null;
     } catch {
       return null;
     }
@@ -136,11 +130,8 @@ export function BidHand(p: Props) {
     if (!call) return;
     setHint(null);
     setBusy(true);
-    const later = confirm ? null : botCallLater.current;
     try {
       await p.onCall(calls.length + 1, call);
-      const at = calls.length + 1;
-      void later?.then((bot) => setAfter({ call, bot, at }));
     } catch (e) {
       setHint((e as Error).message);
     } finally {
@@ -177,8 +168,8 @@ export function BidHand(p: Props) {
           {meaning && (
             <Typography variant="body2" sx={{ textAlign: "left", mb: 0.5 }} aria-live="polite">
               <strong>{meaning.call.kind === "bid" ? <CallText call={meaning.call} /> : callWords(meaning.call)}:</strong>{" "}
-              <SuitString text={meaning.read.meaning || describeShown(meaning.read.shown) || "Natural."} />
-              {meaning.read.alert && " (alerted)"}
+              <SuitString text={meaning.words} />
+              {meaning.read.alert && " Alerted."}
             </Typography>
           )}
           {hints && picked && botCall && sameCall(picked, botCall) && (
@@ -259,7 +250,7 @@ export function BidHand(p: Props) {
           onOpenCall={(i) => setExplained(explained === i ? null : i)}
           shaded={explained ?? undefined}
         />
-        {explained !== null && review?.[explained] && <CallMeaning r={review[explained]} me={seat} onClose={() => setExplained(null)} />}
+        {explained !== null && review?.[explained] && <CallMeaning review={review} i={explained} me={seat} onClose={() => setExplained(null)} />}
 
         {/* Your hand sits above the bidding box, so it stays put while the box comes and goes below it. */}
         <Section title={`Your hand (${hcp(board.hands[seat])} HCP)`} id="your-hand" tight>
@@ -354,18 +345,6 @@ export function BidHand(p: Props) {
               </Section>
             )}
           </Box>
-        )}
-        {/* After a bid made with one tap (Confirm bids off), the bot hint it had no time to show. */}
-        {hints && after && showAfter && (
-          <Typography
-            variant="body2"
-            color={sameCall(after.call, after.bot) ? "success.main" : "text.secondary"}
-            sx={{ mt: 1, fontWeight: "fontWeightMedium" }}
-            aria-live="polite"
-          >
-            {sameCall(after.call, after.bot) ? "✓ The bot would have bid this too" : "The bot would have bid "}
-            {!sameCall(after.call, after.bot) && (after.bot.kind === "bid" ? <CallText call={after.bot} /> : callWords(after.bot))}
-          </Typography>
         )}
       </Box>
     </Screen>

@@ -169,14 +169,23 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
       </Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5, display: "grid", gap: 1 }}>
         <li>
-          <strong>What it means</strong>, in the bot's words, for example <strong>1NT: NT style</strong> or{" "}
-          <strong>2♣: Stayman</strong>. An artificial bid (one that says nothing about the suit named, like
-          Stayman) is marked <strong>Alerted</strong>.
+          <strong>What it means</strong>: the bot's name for the bid, for example <strong>1NT: NT style</strong>,{" "}
+          <strong>2♣: Stayman</strong> or <strong>X: Takeout double</strong>. An ordinary bid that shows the suit
+          it names is <strong>Natural</strong>. An artificial bid (one that says nothing about the suit named, like
+          Stayman) is marked <strong>Alerted</strong>, and the bid that answers it says so: after 1NT–2♣, opener's
+          2♦ reads <strong>No major suits. Answers partner's 2♣ (Stayman)</strong>.
         </li>
         <li>
-          <strong>What that hand has shown so far</strong>, for example <strong>15–17 points · 2–5 ♠ · 2–5 ♥ ·
-          2–5 ♦ · 2–5 ♣</strong>. Points are high-card points (ace 4, king 3, queen 2, jack 1) plus a little for
-          long or short suits, the way the bot counts them.
+          <strong>What the bid shows</strong>, only what it adds to that player's earlier bids, for example{" "}
+          <strong>Shows 15–17 HCP, balanced hand</strong> for 1NT, or <strong>Shows 7–9 points, 3+ ♥</strong> for a
+          raise. HCP are high-card points (ace 4, king 3, queen 2, jack 1). For a hand with a long suit or a fit, the
+          bot counts a little extra for shape, so it says points instead.
+        </li>
+        <li>
+          <strong>Judgment call</strong>: the bot weighed the choices itself rather than following a fixed
+          agreement. Where it can, the review says why, from how the bot judged the two hands together. For
+          example, after 1♥–2♥: <strong>With about 31 points between the two hands, the bot judged hearts best and
+          expected to make 4♥.</strong>
         </li>
         <li>
           For your own bids: whether the bot would have bid the same, and if not, what it would have bid and what
@@ -190,9 +199,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
       </Box>
       <Typography sx={{ mt: 1 }}>
         A bid of yours the bot would have made differently carries a small mark, <strong>≠</strong>. It isn't
-        necessarily wrong: good players disagree too. When the bot calls its own bid a{" "}
-        <strong>calculated bid</strong>, it weighed the choices itself rather than following a fixed agreement.
-        Use <strong>Previous bid</strong> and <strong>Next bid</strong> to step through the auction. In a game with
+        necessarily wrong: good players disagree too. Use <strong>Previous bid</strong> and <strong>Next bid</strong> to step through the auction. In a game with
         other people, only your own bids are compared with the bot's. Tap <strong>bot's evaluation</strong> above the
         auction to see the card each side bid by in this game.
       </Typography>
@@ -258,7 +265,8 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           of the screen (it's always there on your turn) then says what you picked: tap <strong>Submit 3♥</strong> (or{" "}
           <strong>Submit Pass</strong>, and so on) to make it. A bid can't be taken back. Just above the button is what
           your bid would tell partner, by your side's bidding system, for example{" "}
-          <strong>3♥: invitational raise</strong>. Pick another bid to see what that one means.
+          <strong>3♥: 1M-3M inviting. 10–12 points, 3+ ♥.</strong> (1M-3M is the bot's shorthand for one of a
+          major raised to three.) Pick another bid to see what that one means.
           With <strong>Bot hints</strong> on (see below), it also says <strong>✓ The bot would bid this too</strong>{" "}
           when the bot would make the same bid with your hand.
         </li>
@@ -266,8 +274,8 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           <strong>Bidding with one tap:</strong> tap your initial at the top right and turn off{" "}
           <strong>Confirm bids</strong>. Then a bid goes as soon as you tap it: a level and then a suit or NT, or{" "}
           <strong>Pass</strong>, <strong>X</strong> or <strong>XX</strong>, with no Submit. It's faster, but you don't
-          see what the bid means first, and a slip of the finger can't be undone. With Bot hints on, you're told
-          afterwards what the bot would have bid, until the next player bids. The <strong>?</strong> beside <strong>Your bid</strong> explains the bidding settings.
+          see what the bid means first, or a bot hint, and a slip of the finger can't be undone. The review after
+          the board still shows what the bot would have bid. The <strong>?</strong> beside <strong>Your bid</strong> explains the bidding settings.
         </li>
         <li>
           <strong>What a bid means:</strong> tap any bid in the auction, partner's, an opponent's or your own. What it
