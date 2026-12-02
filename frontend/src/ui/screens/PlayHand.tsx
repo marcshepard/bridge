@@ -92,6 +92,11 @@ interface Props {
   onAnswerClaim: (accept: boolean, seat?: Seat) => Promise<void>;
   /** The claimer takes the claim back. */
   onWithdrawClaim: () => Promise<void>;
+  /**
+   * Play ended by a claim you neither made nor answered: the finished table stays, with what
+   * happened, until you tap Continue (to the result).
+   */
+  onContinue?: () => void;
 }
 
 export function PlayHand(p: Props) {
@@ -174,7 +179,7 @@ export function PlayHand(p: Props) {
   const lastCard = preselect !== null && Object.values(state.hands[turn]).join("").length === 1;
   const picked = myTurn ? ((pickedCard?.at === cards.length ? pickedCard.card : null) ?? preselect) : null;
 
-  // Bot hints (the avatar menu): what the bot would play for you here, worked out as your turn
+  // Bot hints (in practice only, ui/botHints.ts): what the bot would play for you here, worked out as your turn
   // starts, to say so when your pick matches. A nudge, not the answer.
   const hints = useBotHints();
   const [botCard, setBotCard] = useState<{ at: number; card: Card } | null>(null);
@@ -460,47 +465,55 @@ export function PlayHand(p: Props) {
   // Play the picked card (it says which, and "from dummy" when it's dummy's), and Claim beside it,
   // pinned to the bottom of the screen so they're never scrolled out of sight. Just above them, one
   // line about your card: why it can't go ("Follow suit…", a refused card) or else the bot hint.
-  const footer = !over && !claim && (seat !== dummy || seat === actor) && (
-    <Box className="no-select">
-      {cardHint ? (
-        <Typography variant="body2" color="error" sx={{ mb: 1 }} aria-live="polite">
-          {cardHint}
-        </Typography>
-      ) : (
-        botAgrees && (
-          <Typography variant="body2" color="success.main" sx={{ mb: 1, fontWeight: "fontWeightMedium" }} aria-live="polite">
-            ✓ The bot would play this too
+  const footer = over && p.onContinue ? (
+    <Button variant="contained" size="large" fullWidth onClick={p.onContinue}>
+      Continue
+    </Button>
+  ) : (
+    !over &&
+    !claim &&
+    (seat !== dummy || seat === actor) && (
+      <Box className="no-select">
+        {cardHint ? (
+          <Typography variant="body2" color="error" sx={{ mb: 1 }} aria-live="polite">
+            {cardHint}
           </Typography>
-        )
-      )}
-      <Stack direction="row" spacing={1} sx={{ justifyContent: "center" }}>
-        <Button variant="outlined" disabled={lookingBack} onClick={() => setClaiming(true)}>
-          Claim
-        </Button>
-        <Button
-          variant="contained"
-          size="large"
-          disabled={!myTurn || !picked || busy !== null || lookingBack}
-          onClick={() => picked && playCard(picked)}
-          aria-label={picked ? `Play the ${cardWords(picked)}${turn === dummy ? " from dummy" : ""}` : undefined}
-          sx={{ minWidth: (t) => t.spacing(20) }}
-        >
-          {/* One span, so the label flows as text: in the button's flex row, " from dummy" on its own
-              would lose its leading space. */}
-          <span>
-            Play
-            {picked && (
-              <>
-                &nbsp;{picked.rank === "T" ? "10" : picked.rank}
-                <StrainSymbol strain={picked.suit} />
-                {turn === dummy && " from dummy"}
-              </>
-            )}
-          </span>
-        </Button>
-        <PlayHelp />
-      </Stack>
-    </Box>
+        ) : (
+          botAgrees && (
+            <Typography variant="body2" color="success.main" sx={{ mb: 1, fontWeight: "fontWeightMedium" }} aria-live="polite">
+              ✓ The bot would play this too
+            </Typography>
+          )
+        )}
+        <Stack direction="row" spacing={1} sx={{ justifyContent: "center" }}>
+          <Button variant="outlined" disabled={lookingBack} onClick={() => setClaiming(true)}>
+            Claim
+          </Button>
+          <Button
+            variant="contained"
+            size="large"
+            disabled={!myTurn || !picked || busy !== null || lookingBack}
+            onClick={() => picked && playCard(picked)}
+            aria-label={picked ? `Play the ${cardWords(picked)}${turn === dummy ? " from dummy" : ""}` : undefined}
+            sx={{ minWidth: (t) => t.spacing(20) }}
+          >
+            {/* One span, so the label flows as text: in the button's flex row, " from dummy" on its own
+                would lose its leading space. */}
+            <span>
+              Play
+              {picked && (
+                <>
+                  &nbsp;{picked.rank === "T" ? "10" : picked.rank}
+                  <StrainSymbol strain={picked.suit} />
+                  {turn === dummy && " from dummy"}
+                </>
+              )}
+            </span>
+          </Button>
+          <PlayHelp />
+        </Stack>
+      </Box>
+    )
   );
 
   return (
@@ -555,6 +568,14 @@ export function PlayHand(p: Props) {
         <Typography variant="subtitle1" noWrap sx={{ mb: 1 }} aria-live="polite" color={hint ? "error" : undefined}>
           {hint ?? (statusText || " ")}
         </Typography>
+
+        {/* Ended by a claim you weren't asked about: what happened, while the table stays (see onContinue). */}
+        {over && claim && p.onContinue && (
+          <Alert severity="info" sx={{ mb: 1 }} aria-live="polite">
+            {SEAT_NAMES[claim.seat]} claimed {claim.tricks === left ? "" : `${claim.tricks} of `}the last {left}{" "}
+            {left === 1 ? "trick" : "tricks"}; {claim.acceptedBy.map((s) => SEAT_NAMES[s]).join(" and ")} accepted.
+          </Alert>
+        )}
 
         {/* A claim waiting for answers: what it is, and what you can do about it. */}
         {claimPending && claim && (
@@ -943,7 +964,7 @@ function PlayHelp() {
         Card play options
       </Box>
       <span>
-        <strong>Tap and Play:</strong> tap a card to pick it (it lifts), then tap Play. With Bot hints on, you'll see
+        <strong>Tap and Play:</strong> tap a card to pick it (it lifts), then tap Play. In practice, you'll see
         whether the bot would play it too.
       </span>
       <span>

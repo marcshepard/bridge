@@ -15,8 +15,6 @@ interface Profile {
   /** When the current game was last on screen (ms since 1970), to decide where the app opens. */
   lastInGameAt: number | null;
   installBannerClosed: boolean;
-  /** Bot hints on (off unless turned on). */
-  botHints: boolean;
   /** Bids need confirming (on unless turned off). */
   confirmBids: boolean;
   /** Your bidding system; checked on reading, so an old or damaged one falls back to SAYC. */
@@ -93,7 +91,6 @@ export class LocalProfileStore implements ProfileStore {
           currentGameInfo: readInfo(p.currentGameInfo),
           lastInGameAt: p.lastInGameAt ?? null,
           installBannerClosed: p.installBannerClosed ?? false,
-          botHints: p.botHints === true,
           confirmBids: p.confirmBids !== false,
           biddingSystem: parseSystemSettings(p.biddingSystem),
           history: readHistory(p.history),
@@ -102,7 +99,7 @@ export class LocalProfileStore implements ProfileStore {
     } catch {
       // Unreadable or unavailable: start fresh.
     }
-    return { name: "", playerIds: {}, currentGame: null, currentGameInfo: null, lastInGameAt: null, installBannerClosed: false, botHints: false, confirmBids: true, biddingSystem: parseSystemSettings(null), history: [] };
+    return { name: "", playerIds: {}, currentGame: null, currentGameInfo: null, lastInGameAt: null, installBannerClosed: false, confirmBids: true, biddingSystem: parseSystemSettings(null), history: [] };
   }
 
   private write(): void {
@@ -175,15 +172,6 @@ export class LocalProfileStore implements ProfileStore {
     this.write();
   }
 
-
-  botHints(): boolean {
-    return this.profile.botHints;
-  }
-
-  setBotHints(on: boolean): void {
-    this.profile.botHints = on;
-    this.write();
-  }
 
   confirmBids(): boolean {
     return this.profile.confirmBids;

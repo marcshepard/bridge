@@ -5,6 +5,8 @@ import {
   type Card,
   claimAccepted,
   claimAnswerers,
+  claimPassedBy,
+  claimSeatsOf,
   declaringPlayer,
   finalTricks,
   type PlayState,
@@ -183,6 +185,26 @@ describe("claims", () => {
     expect(finalTricks(s, { seat: "S", tricks: 9, acceptedBy: ["E"] })).toBeNull(); // not yet accepted
     expect(finalTricks(s, { seat: "S", tricks: 9, acceptedBy: ["E", "W"] })).toBe(9);
     expect(finalTricks(s, { seat: "W", tricks: 3, acceptedBy: ["S"] })).toBe(9); // 12 left, 3 to the defence
+  });
+
+  it("pass a player by when they neither made nor answered them", () => {
+    const claim = (seat: Seat) => ({ seat, tricks: 3, acceptedBy: [] });
+    // South declares. North (dummy) is passed by whoever claims; East by West's claim only.
+    expect(claimPassedBy(claim("S"), "S", ["N"])).toBe(true);
+    expect(claimPassedBy(claim("E"), "S", ["N"])).toBe(true); // declarer answers alone
+    expect(claimPassedBy(claim("W"), "S", ["E"])).toBe(true); // your partner claims
+    expect(claimPassedBy(claim("S"), "S", ["E"])).toBe(false); // you answer it
+    expect(claimPassedBy(claim("E"), "S", ["E"])).toBe(false); // you made it
+    expect(claimPassedBy(claim("E"), "S", ["S"])).toBe(false); // declarer answers
+  });
+
+  it("are made and answered for a bot declarer by the person playing its cards", () => {
+    const bots = (...seats: Seat[]) => (s: Seat) => seats.includes(s);
+    expect(claimSeatsOf("S", "N", bots("N", "E", "W"))).toEqual(["S", "N"]);
+    expect(claimSeatsOf("S", "S", bots("N", "E", "W"))).toEqual(["S"]);
+    expect(claimSeatsOf("E", "N", bots("N", "W"))).toEqual(["E"]);
+    // Playing for your bot partner, a defender's claim is yours to answer.
+    expect(claimPassedBy({ seat: "E", tricks: 3, acceptedBy: [] }, "N", claimSeatsOf("S", "N", bots("N", "E", "W")))).toBe(false);
   });
 
   it("aren't needed once every card is played", () => {

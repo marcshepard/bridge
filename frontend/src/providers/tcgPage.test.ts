@@ -16,7 +16,8 @@ const hand = (board: number, seat: string, s: string, h: string, d: string, c: s
   `<div><span class="heart"></span> ${h}</div><div><span class="diamond"></span> ${d}</div>` +
   `<div><span class="club"></span> ${c}</div></td>`;
 
-const board = (n: number, dealer: string, vul: string, rows: Array<[string, string]>, extra = "") => `
+const MAKING = `Optimal Contract&nbsp;&#8722;50: EW&nbsp;3<span class="bcdiams">♦</span>=`;
+const board = (n: number, dealer: string, vul: string, rows: Array<[string, string]>, extra = "", par = MAKING) => `
 <div id="board_${n}" class="span12 well">
   <div class="span6">
     <h2> Board ${n} (10/22/26)</h2>
@@ -26,7 +27,7 @@ const board = (n: number, dealer: string, vul: string, rows: Array<[string, stri
     ${hand(n, "west", "J9532", "A7", "KQ84", "96")}
     ${hand(n, "east", "K", "KJ632", "AT962", "75")}
     ${hand(n, "south", "T76", "54", "753", "AJT82")}
-    <div id="board_${n}_setup_dda">NS&nbsp;2N; <br>Optimal Contract&nbsp;&#8722;50: EW&nbsp;3<span class="bcdiams">♦</span>=<p></p></div>
+    <div id="board_${n}_setup_dda">NS&nbsp;2N; <br>${par}<p></p></div>
     <div id="stats_${n}"><table><thead><tr><th>N/S Result</th><th># of Pairs</th><th>PCT</th><th>MP %</th></tr></thead>
       <tbody>${rows.map(([s, c]) => `<tr><td class="dt-type-numeric">${s}</td><td class="dt-type-numeric">${c}</td><td>1</td><td>50</td></tr>`).join("")}</tbody>
     </table></div>
@@ -40,7 +41,9 @@ const PAGE = `<html><head><title>The Common Game Top 50 Page</title></head><body
 ${board(1, "N", "None", [["110", "45"], ["-50", "27"], ["−100", "3"]],
   `<div id="mm_1_&quot;" class="well board_analysis"><strong data-content="someone@example.com">Expert</strong>
    <p class="bccmtfinal"> </p><p class="bccmtfinal">West should &amp; would lead a <span class="bchearts">♥</span>.</p></div>`)}
-${board(2, "E", "N-S", [["420", "10"], ["AVE", "1"]])}
+${board(2, "E", "N-S", [["420", "10"], ["AVE", "1"]], "",
+  // Two optimal contracts, sacrifices, one of them by one seat only.
+  `Optimal Contract&nbsp;&#8722;100: NS&nbsp;4<span class="bchearts" style="color: red">♥</span>×−1; S&nbsp;4<span class="bcspades">♠</span>×−1`)}
 </body></html>`;
 
 describe("Common Game results page", () => {
@@ -77,8 +80,19 @@ describe("Common Game results page", () => {
     expect(game.warnings[0]).toMatch(/Board 2/);
   });
 
-  it("reads the par score and the commentary, and nothing from the rankings", () => {
-    expect(game.boards[0]!.doubleDummy).toEqual({ par: { nsScore: -50, contracts: [] } });
+  it("reads the optimal contract and the commentary, and nothing from the rankings", () => {
+    expect(game.boards[0]!.doubleDummy).toEqual({
+      par: { nsScore: -50, contracts: [{ contract: { level: 3, strain: "D", doubling: "" }, by: "EW", tricks: 9 }] },
+    });
+    expect(game.boards[1]!.doubleDummy).toEqual({
+      par: {
+        nsScore: -100,
+        contracts: [
+          { contract: { level: 4, strain: "H", doubling: "X" }, by: "NS", tricks: 9 },
+          { contract: { level: 4, strain: "S", doubling: "X" }, by: "S", tricks: 9 },
+        ],
+      },
+    });
     expect(game.boards[0]!.commentary).toBe("West should & would lead a ♥.");
     expect(game.boards[1]!.commentary).toBeUndefined();
     expect(JSON.stringify(file)).not.toContain("example.com");

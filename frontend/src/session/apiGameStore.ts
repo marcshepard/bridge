@@ -170,6 +170,10 @@ export class ApiGameStore implements GameStore {
     return this.request<ResultDto>("POST", `/events/${code}/boards/${board}/play`, code, {});
   }
 
+  replayBoard(code: string, board: number): Promise<ResultDto> {
+    return this.request<ResultDto>("POST", `/events/${code}/boards/${board}/replay`, code, {});
+  }
+
   call(code: string, board: number, seq: number, call: string): Promise<CallDto> {
     const body: CallRequest = { seq, call };
     return this.request<CallDto>("POST", `/events/${code}/boards/${board}/calls`, code, body);

@@ -48,8 +48,6 @@ The rest of that feedback is built (see DESIGN.md). Still open:
   on Linux, plain http, some in-app browsers) the lobby shows the join code with no Share button.
   On hold until we know Neal's device and browser; the likely fix is a "Copy link" fallback, and
   the same control beside the join code on the play screen.
-- **Bot hints in games against people.** Each player turns hints on for themselves. Decide whether
-  the owner should be able to turn them off for a game.
 - **The play hint and the play review.** Check whether the bots' card choice is repeatable (seeded,
   as the bidding is). If not, on a close decision "✓ The bot would play this too" could
   disagree with the play review.
@@ -98,7 +96,6 @@ left is around it:
 
 - "Where would you have placed": rank the session total against the original pair standings
   (needs pair-level results from the source).
-- Double dummy computed in the browser (DDS via WebAssembly) for sources that don't supply it.
 - More than one table, and spectators.
 - **Reviewing the play** on a finished board, trick by trick (the cards are stored; the snapshot
   only sends them for the board being played).

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compareBoard, scoreField } from "../core/compare";
+import { parResult } from "../core/doubleDummy";
 import { handToString, parsePbnDeal } from "../core/deal";
 import { seeded } from "../core/random";
 import { scoreResult } from "../core/scoring";
@@ -39,7 +40,7 @@ describe("bundled sample game", () => {
     for (const b of game.boards) {
       const par = b.doubleDummy!.par!;
       for (const c of par.contracts) {
-        expect(scoreResult(c, b.vul).nsScore, `board ${b.number}`).toBe(par.nsScore);
+        expect(scoreResult(parResult(c), b.vul).nsScore, `board ${b.number}`).toBe(par.nsScore);
       }
     }
   });
@@ -80,6 +81,14 @@ describe("game file validation", () => {
     const game = parseGameFile(f);
     expect(game.boards[0]!.field).toHaveLength(1);
     expect(game.warnings).toHaveLength(1);
+  });
+
+  it("reads optimal contracts by a side or by one seat", () => {
+    const f = structuredClone(base) as typeof base & { boards: Array<{ doubleDummy?: unknown }> };
+    f.boards[0]!.doubleDummy = {
+      par: { nsScore: 100, contracts: [{ contract: "3CX", declarer: "EW", tricks: 8 }, { contract: "3HX", declarer: "W", tricks: 8 }] },
+    };
+    expect(parseGameFile(f).boards[0]!.doubleDummy!.par!.contracts.map((c) => c.by)).toEqual(["EW", "W"]);
   });
 });
 

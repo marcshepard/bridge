@@ -255,7 +255,6 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [systemOpen, setSystemOpen] = useState(false);
   const [mySystem, setMySystem] = useState(() => profile.biddingSystem());
-  const [botHints, setBotHints] = useState(() => profile.botHints());
   const [confirmBids, setConfirmBids] = useState(() => profile.confirmBids());
   const [leaveError, setLeaveError] = useState<string | null>(null);
 
@@ -434,8 +433,10 @@ export function App() {
   }
 
   const isCreatorInLobby = snapshot?.status === "lobby" && snapshot.you?.isCreator;
-  // A game bid and played on the devices (online or practice): the bidding and play switches apply.
+  // A game bid and played on the devices (online or practice): the Confirm bids switch applies.
   const onDevices = !!code && snapshot?.status === "playing" && snapshot.mode !== "cards";
+  // Bot hints: only when everyone else at the table is a bot (see ui/botHints.ts).
+  const botHints = onDevices && !!inGame?.practice;
 
   return (
     // The app fills the window: header (and install banner) on top, then the screen, whose middle
@@ -449,17 +450,6 @@ export function App() {
         onInstall={install.canInstall ? () => setDialog("install") : undefined}
         onSystem={() => setSystemOpen(true)}
         onHistory={() => setDialog("history")}
-        botHints={
-          onDevices
-            ? {
-                on: botHints,
-                onChange: (on) => {
-                  profile.setBotHints(on);
-                  setBotHints(on);
-                },
-              }
-            : undefined
-        }
         confirmBids={
           onDevices
             ? {
@@ -479,7 +469,19 @@ export function App() {
       </BotHintsContext.Provider>
 
       <StartGame open={dialog === "start"} name={name} onClose={() => setDialog(null)} onCreated={enter} />
-      <Practice open={dialog === "practice"} name={name} onClose={() => setDialog(null)} onCreated={enter} system={mySystem} onSystem={() => setSystemOpen(true)} />
+      <Practice
+        open={dialog === "practice"}
+        name={name}
+        onClose={() => setDialog(null)}
+        onCreated={enter}
+        system={mySystem}
+        onSystem={() => setSystemOpen(true)}
+        confirmBids={confirmBids}
+        onConfirmBids={() => {
+          profile.setConfirmBids(true);
+          setConfirmBids(true);
+        }}
+      />
       {/* Its own state, so it opens over the practice dialog and closing it goes back there. */}
       <BiddingSystemDialog
         open={systemOpen}

@@ -572,6 +572,30 @@ app.post("/events/:code/boards/:board/play", async (c) => {
 });
 
 /**
+ * Play a finished board again, from its auction: practice only (you and three bots), so nobody
+ * else's result changes under them. The board's calls, cards and claim go, and its result is
+ * replaced by the new one. The table's board only, and only once it's over.
+ */
+app.post("/events/:code/boards/:board/replay", async (c) => {
+  const event = await loadEvent(c);
+  const players = await db.getPlayers(c.env.DB, event.code);
+  const me = caller(c, players);
+  ownerOnly(me, "replay a board");
+  if (event.mode === "cards" || players.some((p) => p.slot !== me.slot && p.is_bot !== 1)) {
+    throw new HttpError(409, "You can only replay a board in practice with bots");
+  }
+  const { board, result } = await boardInPlay(c, event);
+  if (board.number !== currentBoard(event)) throw new HttpError(409, "You can only replay the board the table is on");
+  // Over: a full result, or (bidding practice without double dummy) a contract no longer in play.
+  const over = !!result && result.contract !== "" && result.contract !== "SKIP" && (result.tricks !== null || !result.onDevices);
+  if (!over) throw new HttpError(409, "This board isn't finished yet");
+  await db.startAuction(c.env.DB, event.code, board.number, me.slot, nowIso());
+  const started = (await db.getResult(c.env.DB, event.code, board.number))!;
+  await push(c, event.code, { type: "result", result: started });
+  return c.json(started);
+});
+
+/**
  * Make a call in a board's auction on the devices. It must be your turn (the creator calls for a
  * bot), and the call must be allowed: the same rules the devices use. When the auction ends, the
  * contract goes into the result and the card play starts; passed out, the board is done.

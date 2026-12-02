@@ -94,7 +94,7 @@ export function BidHand(p: Props) {
   // What the bot would bid with your hand here, worked out as your turn starts (the same engine as
   // the bidding review, so the two agree). Only used to say so when your pick matches: a nudge, not
   // the answer.
-  // Only with Bot hints on (the avatar menu), and only with Confirm bids on: with it off a bid goes
+  // Only in practice (ui/botHints.ts), and only with Confirm bids on: with it off a bid goes
   // as soon as it's tapped, so there's no pick to show the hint on (the review after the board
   // still compares every bid).
   const hints = useBotHints();
@@ -357,14 +357,10 @@ function BiddingHelp() {
   const yours = (on: boolean) => (on === confirm ? " (yours now)" : "");
   return (
     <HelpTip label="About bidding">
-      <span>The menu under your initial (top right) has three settings for bidding:</span>
+      <span>The menu under your initial (top right) has two settings for bidding:</span>
       <span>
         <strong>Bidding system:</strong> SAYC or 2/1, and the choices you play. The bots bid by it, and the app uses it to explain
         bids and to judge yours. This setting is read at the start of a game, so changes only apply to future games.
-      </span>
-      <span>
-        <strong>Bot hints:</strong> before you make a bid or play a card, it tells you whether the bot would choose it
-        too. (The review after each board always shows this.)
       </span>
       <span>
         <strong>Confirm bids:</strong>
@@ -372,7 +368,7 @@ function BiddingHelp() {
       <Box component="ul" sx={{ m: 0, pl: 2.5, display: "grid", gap: 1 }}>
         <li>
           <strong>On</strong> (the default){yours(true)}: tap a bid, then tap Submit. Before you submit, you see what your
-          bid means and, with Bot hints on, whether the bot would bid it too. Fewer misbids.
+          bid means and, in practice, whether the bot would bid it too. Fewer misbids.
         </li>
         <li>
           <strong>Off</strong>{yours(false)}: a bid goes as soon as you tap it. Faster, but you don't see what it means

@@ -2,8 +2,8 @@
 // needed. A batch of contracts is split between them, so a simulation of many deals runs on several
 // processor cores at once while the page stays responsive.
 
-import type { CardPlayJob, CardScore, DoubleDummyJob, DoubleDummySolver, DoubleDummyTable } from "../core/doubleDummy";
-import type { Hand, Seat } from "../core/types";
+import type { CardPlayJob, CardScore, DoubleDummyJob, DoubleDummySolver, DoubleDummyTable, Par } from "../core/doubleDummy";
+import type { Hand, Seat, Vulnerability } from "../core/types";
 import type { WorkerRequest, WorkerResponse, WorkerTask } from "./worker";
 
 /** Contracts handed to a worker at a time: small enough that the fast workers take more. */
@@ -70,5 +70,9 @@ export class WorkerPoolSolver implements DoubleDummySolver {
 
   async table(hands: Record<Seat, Hand>): Promise<DoubleDummyTable> {
     return (await this.send(this.pool()[0]!, { kind: "table", hands })) as DoubleDummyTable;
+  }
+
+  async par(table: DoubleDummyTable, dealer: Seat, vul: Vulnerability): Promise<Par> {
+    return (await this.send(this.pool()[0]!, { kind: "par", table, dealer, vul })) as Par;
   }
 }

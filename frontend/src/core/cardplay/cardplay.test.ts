@@ -11,7 +11,7 @@ import { SyncSolver } from "../../dds/syncSolver";
 import { leadCard } from "./carding";
 import { playContext } from "./context";
 import { type CardGroup, AK_LEAD_MARGIN, akLeads, decideCard } from "./decide";
-import { botClaim, checkClaim } from "./claims";
+import { botClaim, checkClaim, sureTricks } from "./claims";
 import { type CardOdds, markFor, oddsOf, reviewCard } from "./review";
 import type { CardSimulation } from "./decide";
 import { fitWeight, sampleDeals, voids } from "./sample";
@@ -213,6 +213,31 @@ describe("claims", () => {
   it("a bot declarer claims when its side's tricks are certain", async () => {
     const state = ending({ N: "SA SK", E: "SQ SJ", S: "S2 HA", W: "DA CA" });
     expect(await botClaim(state, ctx, solver)).toBe(2);
+  });
+
+  it("a bot declarer doesn't claim tricks a bad break would beat", async () => {
+    // 3♦ by East. South led the ♣J (dummy's ♣Q won), then East won a diamond. East makes 10
+    // tricks on most layouts, but not when South's ♣J was a singleton and North holds ♣T64.
+    const hands = {
+      N: parseHand("JT975.J85.T652.3"),
+      E: parseHand("A3.762.AKQ87.975"),
+      S: parseHand("8642.AQ43.4.JT64"),
+      W: parseHand("KQ.KT9.J93.AKQ82"),
+    };
+    let state: PlayState = startPlay(hands, "D", "E");
+    for (const c of ["CJ", "CQ", "C3", "C5", "D3", "D2", "D8", "D4"]) state = playCard(state, { suit: c[0] as "C", rank: c[1]! });
+    expect(await botClaim(state, ctx, solver)).toBeNull();
+  });
+
+  it("a claim needs one card that makes it on every deal, not a different card on each (a guess)", () => {
+    const row = (...scores: Array<[string, number]>) => scores.map(([c, tricks]) => ({ card: { suit: c[0] as "S", rank: c[1]! }, tricks }));
+    // A two-way finesse: 2 tricks on both deals, by ♠J on one and ♠K on the other.
+    const guess = [row(["SJ", 2], ["SK", 1]), row(["SJ", 1], ["SK", 2])];
+    expect(sureTricks(guess)).toBeNull();
+    // ♠A makes 2 on both: certain.
+    expect(sureTricks([row(["SA", 2], ["S2", 1]), row(["SA", 2], ["S2", 2])])).toBe(2);
+    // Not the same on every deal: still something to play for.
+    expect(sureTricks([row(["SA", 2]), row(["SA", 1])])).toBeNull();
   });
 
   it("a bot defender refuses a claim that fails, and accepts one that holds", async () => {

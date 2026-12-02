@@ -109,9 +109,10 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           <strong>Matchpoints</strong> (83% N/S; tap it to see what the original pairs scored, and your net). Below are all
           four hands (on the <strong>Bidding</strong> tab, under the auction, when the board was played online), North at the top and South at the bottom, each headed with the seat and the player, for
           example <strong>West (Marc)</strong>. Trumps come first in each hand, then the other suits alternating
-          colours. When the source has
-          analysis for the board (<strong>Expert analysis</strong>, or just the <strong>Double dummy</strong>{" "}
-          tricks), it's there too, closed until you tap it.
+          colours. Under the result card is the board's <strong>Optimal contract</strong>, for example{" "}
+          <strong>+100: 3♣× by E/W, −1</strong>: tap it for the double dummy (see{" "}
+          <strong>Double dummy and the optimal contract</strong> below). When the source has expert analysis for
+          the board, it's with the field (tap your matchpoints), closed until you tap it.
         </li>
         <li>
           The owner taps <strong>Correct</strong> beside the result to fix it, and <strong>Next board</strong> (at
@@ -145,6 +146,11 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           (your 1NT range, weak twos and so on). Then tap <strong>Start practice</strong>.
         </li>
         <li>
+          While you bid, you see what the bid you've picked means and, when the bot would make the same bid,{" "}
+          <strong>✓ The bot would bid this too</strong>, before you tap Submit. That needs <strong>Confirm bids</strong>{" "}
+          on: if it's off, the practice screen says so, with a <strong>Turn on</strong> button.
+        </li>
+        <li>
           In <strong>Bidding and play</strong>, the result screen after each board opens on the{" "}
           <strong>Play</strong> tab (the play review); the <strong>Bidding</strong> tab has the bidding review, with
           the four hands under it. See <strong>The bidding review</strong> and{" "}
@@ -160,6 +166,12 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           Tap <strong>Next board</strong> to go on. With an imported game, the running tally at the top adds up how
           you're doing against the original field, as in a game with people. Random deals have no field (nobody
           else has played them), so you see your scores but no matchpoints.
+        </li>
+        <li>
+          Want another go? On the result screen, tap <strong>Replay board</strong> (beside{" "}
+          <strong>Next board</strong>) to start the same board again from the auction. You'll know all four
+          hands this time, so it's for trying another bid or line, not a fair test. The new result replaces the old
+          one, in the running tally too.
         </li>
       </Box>
 
@@ -267,14 +279,14 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           your bid would tell partner, by your side's bidding system, for example{" "}
           <strong>3♥: 1M-3M inviting. 10–12 points, 3+ ♥.</strong> (1M-3M is the bot's shorthand for one of a
           major raised to three.) Pick another bid to see what that one means.
-          With <strong>Bot hints</strong> on (see below), it also says <strong>✓ The bot would bid this too</strong>{" "}
-          when the bot would make the same bid with your hand.
+          In practice, it also says <strong>✓ The bot would bid this too</strong>{" "}
+          when the bot would make the same bid with your hand (see <strong>Bot hints</strong> below).
         </li>
         <li>
           <strong>Bidding with one tap:</strong> tap your initial at the top right and turn off{" "}
           <strong>Confirm bids</strong>. Then a bid goes as soon as you tap it: a level and then a suit or NT, or{" "}
           <strong>Pass</strong>, <strong>X</strong> or <strong>XX</strong>, with no Submit. It's faster, but you don't
-          see what the bid means first, or a bot hint, and a slip of the finger can't be undone. The review after
+          see what the bid means first, or a bot hint in practice, and a slip of the finger can't be undone. The review after
           the board still shows what the bot would have bid. The <strong>?</strong> beside <strong>Your bid</strong> explains the bidding settings.
         </li>
         <li>
@@ -347,7 +359,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
             <li>
               Or <strong>tap it</strong> to pick it (it lifts up), then tap <strong>Play</strong> at the bottom of the screen. The
               button says which card, for example <strong>Play 7♠</strong>, or <strong>Play 7♠ from dummy</strong>.
-              Changed your mind? Tap another card first. This way, Bot hints can tell you about the card before you play it.
+              Changed your mind? Tap another card first. This way, in practice, a bot hint can tell you about the card before you play it.
             </li>
           </ul>
           Cards you can't play right now are greyed out: you have to follow suit when you can. Your last card plays itself
@@ -377,18 +389,23 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           the next one.
         </li>
         <li>
-          <strong>Bot hints:</strong> tap your initial at the top right and turn on <strong>Bot hints</strong> (it's
-          off to start with, and only there during a game played online or a practice). Then, when the bid or card
-          you've picked is the one the bot would choose with your cards, it says{" "}
-          <strong>✓ The bot would bid this too</strong> (or <strong>play</strong>). It doesn't tell you the bot's
-          choice: try a few and see which gets the tick. (With Confirm bids off, it tells you after your bid what the
-          bot would have bid. A card you swipe, or one that plays itself, gets no hint.)
+          <strong>Bot hints</strong> (in practice only): when the bid or card you've picked is the one the bot would
+          choose with your cards, it says <strong>✓ The bot would bid this too</strong> (or <strong>play</strong>).
+          It doesn't tell you the bot's choice: try a few and see which gets the tick. You see it only while you pick:
+          a bid needs <strong>Confirm bids</strong> on (tap your initial at the top right), and a card needs tap
+          and <strong>Play</strong> (a card you swipe, or one that plays itself, gets no hint). In a game with other
+          people there are no hints, so nobody gets help the others don't. The review after each board always shows
+          what the bot would have done.
         </li>
         <li>
           <strong>Claim:</strong> when you know how the rest will go, tap <strong>Claim</strong> and say how many
           of the tricks left your side will take. Your cards are shown to everyone and play stops. Your
           opponents accept or refuse (when a defender claims, declarer answers alone). If they accept, that's
           the result. If either refuses, play goes on. You can take a claim back until it's accepted.
+          When a claim you weren't asked about ends the board (your partner's, or any claim while you're dummy),
+          the table stays with the claimer's cards face up and a line saying what happened, for example{" "}
+          <strong>North claimed the last 4 tricks; East and West accepted.</strong> Tap <strong>Continue</strong>{" "}
+          when you're ready for the result.
         </li>
         <li>
           When the last card is played, or a claim is accepted, the line above the table says how it went, for
@@ -515,6 +532,36 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           Learn more about how it works
         </Link>
         .
+      </Typography>
+
+      <Heading>Double dummy and the optimal contract</Heading>
+      <Typography sx={{ mb: 1 }}>
+        <strong>Double dummy</strong> shows what each contract makes when everyone can see all four hands and plays
+        perfectly. Real players can't, so treat it as a guide to what was possible, not to what should have happened.
+      </Typography>
+      <Typography sx={{ mb: 1 }}>
+        After each board, the button under the result says the <strong>optimal contract</strong> (also called par)
+        and what it scores for your side, for example <strong>+100: 3♣× by E/W, −1</strong>: East–West in 3♣
+        doubled, one down. It's the contract where neither side gains by bidding further. Tap it to see:
+      </Typography>
+      <Box component="ul" sx={{ m: 0, mb: 1, pl: 2.5, display: "grid", gap: 1 }}>
+        <li>
+          <strong>The most each side can make</strong>, for example <strong>North–South: 2NT, 1♠</strong>, and a
+          table of how many tricks each player would take as declarer in each suit and in no trumps.
+        </li>
+        <li>
+          <strong>The optimal contract</strong>, and why. In the example, North–South can make 2NT (+120 when
+          vulnerable), so East–West do better to bid 3♣ and go one down doubled (−100). An optimal contract that
+          goes down is always doubled: the other side would double it.
+        </li>
+        <li>
+          <strong>Your contract</strong>: how many tricks it takes double dummy, and how many declarer took at your
+          table. Took more? The defence helped. Took fewer? There was a better line, or the defence was good.
+        </li>
+      </Box>
+      <Typography sx={{ mb: 1 }}>
+        It comes from the game file when the file has it (a Common Game page gives the optimal contract), and
+        otherwise your device works it out, in a moment, after each board.
       </Typography>
 
       <Heading>Dark mode</Heading>

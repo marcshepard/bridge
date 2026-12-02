@@ -1,6 +1,7 @@
-// Whether bot hints are on ("✓ The bot would bid this too", "✓ The bot would play this too"): a
-// setting on this device, switched in the avatar menu during a game on the devices. The bidding and
-// play screens read it from here, so the switch takes effect at once without passing it down.
+// Whether bot hints show ("✓ The bot would bid this too", "✓ The bot would play this too"): always
+// in practice (you and three bots), never in a game with other people, where a hint would be an
+// unfair edge. No setting: App works it out from who's at the table. The bidding and play screens
+// read it from here.
 
 import { createContext, useContext } from "react";
 

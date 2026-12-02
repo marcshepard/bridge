@@ -652,6 +652,46 @@ describe("bidding practice", () => {
   it("needs a game file to practise on", async () => {
     expect((await api("POST", "/events/practice", { name: "Marc" })).status).toBe(400);
   });
+
+  describe("replaying a board", () => {
+    const replayBoard = (code: string, id: string, board = 1) => api<ResultDto>("POST", `/events/${code}/boards/${board}/replay`, {}, id);
+
+    it("starts the finished board's auction again, its calls gone", async () => {
+      const me = await practice();
+      // Not until it's over.
+      expect((await replayBoard(me.code, me.playerId)).status).toBe(409);
+      for (const [i, c] of ["1NT", "PASS", "3NT", "PASS", "PASS", "PASS"].entries()) await call(me.code, i + 1, c, me.playerId);
+      const res = await replayBoard(me.code, me.playerId);
+      expect(res.status).toBe(200);
+      expect(res.json).toMatchObject({ board: 1, contract: "", declarer: null, tricks: null, onDevices: true });
+      const snap = (await api<EventSnapshot>("GET", `/events/${me.code}`, undefined, me.playerId)).json;
+      expect(snap.calls).toEqual([]);
+      expect(snap.currentBoard).toBe(1);
+      // And it can be bid again, differently.
+      for (const [i, c] of ["1NT", "PASS", "2NT", "PASS", "PASS", "PASS"].entries()) {
+        expect((await call(me.code, i + 1, c, me.playerId)).status).toBe(200);
+      }
+    });
+
+    it("works without double dummy, once the contract is in", async () => {
+      const bare = { ...game, boards: game.boards.map(({ doubleDummy: _, ...b }) => b) };
+      const me = await practice(bare);
+      for (const [i, c] of ["1NT", "PASS", "3NT", "PASS", "PASS", "PASS"].entries()) await call(me.code, i + 1, c, me.playerId);
+      expect((await replayBoard(me.code, me.playerId)).status).toBe(200);
+    });
+
+    it("only for the board the table is on", async () => {
+      const me = await practice();
+      for (const [i, c] of ["1NT", "PASS", "3NT", "PASS", "PASS", "PASS"].entries()) await call(me.code, i + 1, c, me.playerId);
+      await api("PUT", `/events/${me.code}/current`, { board: 2 }, me.playerId);
+      expect((await replayBoard(me.code, me.playerId, 1)).status).toBe(409);
+    });
+
+    it("never in a game with other people", async () => {
+      const g = await gameInPlay("devices");
+      expect((await replayBoard(g.code, g.creator.playerId)).status).toBe(409);
+    });
+  });
 });
 
 describe("bidding systems", () => {

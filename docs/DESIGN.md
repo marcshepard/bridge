@@ -12,7 +12,7 @@ bookkeeping:
 3. Deal your cards, then bid and play with real cards.
 4. Enter the result (contract, declarer, tricks).
 5. Get your score, **with the arithmetic shown**, then your matchpoint % and IMPs against the
-   original field, what the field did, the double-dummy par, and any commentary.
+   original field, what the field did, the optimal contract (double dummy), and any commentary.
 6. Keep a running tally.
 
 **Devices:** the app runs in a web browser on phones, tablets and computers, and every screen
@@ -102,7 +102,8 @@ low, `T` for ten. Contracts are `"4S"`, `"3NT"`, `"4SX"` (doubled), `"6HXX"` (re
       "doubleDummy": {                      // optional
         // tricks each seat takes as declarer in each strain: { "N": { "NT": n, "S": n, "H": n, "D": n, "C": n }, … }
         "tricks": { "N": { … }, "E": { … }, "S": { … }, "W": { … } },
-        "par": { "nsScore": -130, "contracts": [{ "contract": "4D", "declarer": "E", "tricks": 10 }] }
+        // the optimal contracts: declarer a seat, or "NS"/"EW" when either player of the side; a sacrifice is doubled ("3CX")
+        "par": { "nsScore": -130, "contracts": [{ "contract": "4D", "declarer": "EW", "tricks": 10 }] }
       },
       "commentary": "Expert analysis text…"  // optional
     }
@@ -169,10 +170,13 @@ a count bar and the % each score would earn. Your result is slotted in and highl
 row lists every contract that produced that score, with a description of each. Above the ladder
 are the most common result and the top result for your side.
 
-**Double dummy.** If the source provides it (our sample does, and BridgeComposer PBN files carry
-`[DoubleDummyTricks]` and `[OptimumScore]`), the review shows the tricks table and the par score.
-Later this could be computed in the browser with the DDS solver compiled to WebAssembly, making
-it independent of the source.
+**Double dummy.** Every board has it after the result, whatever the source: the tricks table from
+the game file when it has one (BridgeComposer PBN files carry `[DoubleDummyTricks]`), otherwise
+solved on the device (DDS in WebAssembly, below); the optimal contract (par) from the game file when
+it names the contracts (a Common Game page does), otherwise DDS's own par from the table, with the
+dealer's side getting in first (`DealerParBin`). The two agree on all 36 boards of a saved Common
+Game page (`dds.test.ts`, run when the page is in `private/`). `ui/doubleDummy.ts` works it out
+once per board and keeps it for the visit.
 
 ## Sessions
 
@@ -331,11 +335,23 @@ tallies don't open boards (the API doesn't stop it, the screens do).
   side (`DetailButton`: a small label over a bold figure, and a chevron, so they plainly look
   tappable): **Score** "+180 N/S", opening the score breakdown, and **Matchpoints** "83% N/S" (the
   % green, or red below 50%), opening the field dialog (all field results plus yours, with the
-  most common result and the par result called out, and the net). The net isn't on the card: it's
+  most common result and the optimal contract called out, and the net). The net isn't on the card: it's
   in the field dialog and the tally.
-- **The field dialog's analysis:** when the source has expert commentary or double-dummy tricks, an
-  accordion after the summary and before the field list ("Expert analysis", or "Double dummy"
-  alone), closed by default, so the table talks the board over first.
+- **Optimal contract,** under the result card: one more `DetailButton`, full width, "Optimal
+  contract" over "+100: 3♣× by E/W, −1" (the Common Game's term, written as our results are: the
+  score for your side, then the contracts, by a side when either player makes it the same). It
+  opens the double-dummy dialog (`DoubleDummyDialog`): what double dummy means, once, at the top;
+  then **The most each side can make** ("North–South: 2NT, 1♠", from `makeable` in
+  `core/doubleDummy.ts`, the Common Game's top line in words) with the tricks table; then the
+  **Optimal contract**, "the contract where neither side gains by bidding further", and for a
+  sacrifice why, each side's score from its own point of view ("North–South can make 2NT (+120), so
+  East–West do better to bid 3♣ and go 1 down doubled (−100)"); last **Your contract**, its tricks
+  double dummy beside declarer's at the table. A button rather than a third tab: it goes with the
+  score, and is where a Common Game player looks for par. Not shown until the board is over, so it
+  never gives hands away.
+- **The field dialog's analysis:** when the source has expert commentary, an accordion ("Expert
+  analysis") after the summary and before the field list, closed by default, so the table talks the
+  board over first.
 - **All four hands** in a standard diagram, North at the top and South at the bottom whatever your
   seat (your seat's box has a primary-colour border). West and East share the middle row, each
   half the width; North and South are the same width, centred above and below (no empty middle
@@ -348,7 +364,8 @@ tallies don't open boards (the API doesn't stop it, the screens do).
   (Shrinking the type to fit was tried first; it couldn't know the font's real widths, so it cut
   rows off.)
 - **Next board** (the owner only), or "Waiting for Marc to start the next board…", in the
-  screen's footer. After the last board: "That was the last board."
+  screen's footer. After the last board: "That was the last board." In practice, **Replay board**
+  beside it (see "Practice with bots").
 - **What scrolls:** the app fills the window (`100dvh`): the header (and install banner) at the
   top and a screen's footer at the bottom stay put, and only the part between them scrolls
   (`Screen` in `controls/Layout.tsx`). No page scroll round an inner one; a new board starts
@@ -377,15 +394,17 @@ played. If a board somehow hasn't started, the owner has **Play online**.
   Under it, what the picked call means by your side's card (EPBot reading the auction with the
   call added, the same reading as the bidding review, in one line by `core/bidding/explain.ts`:
   "1M-3M inviting. 10–12 points, 3+ ♥."; "Alerted." after an artificial call), and,
-  with Bot hints on, "✓ The bot would bid this too" when the pick matches the bot's call for your
+  in practice, "✓ The bot would bid this too" when the pick matches the bot's call for your
   hand (worked out as your turn starts, by the same engine as the review).
   Nothing when it doesn't: a nudge to try bids, not the answer. On
   anyone else's turn the box is replaced by one line: "East's bid — Neal, on your left".
-- **Confirm bids** (avatar menu, beside Bot hints; on by default, kept on the device,
+- **Confirm bids** (avatar menu, during a game on the devices; on by default, kept on the device,
   `ProfileStore.confirmBids`, carried by a context in `ui/confirmBids.ts`): off, a bid goes as soon
   as its strain (or Pass, X, XX) is tapped, with no Submit and no meaning shown first: faster, at
-  the risk of a slip. With Bot hints on, the hint comes after the bid instead ("The bot would have
-  bid 2♥"), until your next turn. A "?" (`HelpTip`) by the box's heading explains both ways.
+  the risk of a slip, and no bot hint (the review still compares every bid). A "?" (`HelpTip`) by
+  the box's heading explains both ways. Off, the practice dialog warns that you won't see what a bid
+  means or whether the bot agrees, with a **Turn on** button (the switch itself is only in the
+  avatar menu during a game).
 - **What a bid means, during the bidding:** tapping any call in the auction shades it and shows
   its meaning, and what the bidding had shown before it, in place under the auction ("What West's
   1♥ means", × to close; `CallMeaning` in
@@ -437,7 +456,7 @@ played. If a board somehow hasn't started, the owner has **Play online**.
 - **Tap to pick, then Play** (as a bid and Submit): a picked card lifts without coming to the
   front, and a contained **Play 7♠** button under your hand plays it ("from dummy" for dummy's
   card), with Claim beside it. Tapping a card never plays it. Unplayable cards are greyed out and say
-  why when tapped. No undo (a card shown to partner can't be taken back). With Bot hints on, "✓ The
+  why when tapped. No undo (a card shown to partner can't be taken back). In practice, "✓ The
   bot would play this too" shows under the button when the pick matches the bot's card
   (`decideCard`, worked out as your turn starts).
 - **Swipe to play:** swiping a card towards the table, up from your hand and down from a hand at the
@@ -489,18 +508,25 @@ played. If a board somehow hasn't started, the owner has **Play online**.
   you're looking back, the whole row becomes one warning-coloured button, without the pile: "It's
   your turn to play to trick 3. Tap here to close trick 2." Before any trick is won the row says who led trick 1. The board's last trick
   stays face up, and can be hidden and shown the same way.
-- **Bot hints** (avatar menu, only during a game on the devices; off by default, kept on the device,
-  `ProfileStore.botHints`): the bidding and play ticks above. A React context (`ui/botHints.ts`)
-  carries the setting to both screens. A swiped card, or one that plays itself, gets no hint.
+- **Bot hints:** the bidding and play ticks above. No setting (there was a switch, but players
+  didn't find it, and hints in a game against people are an unfair edge): always on in practice,
+  when everyone else at the table is a bot, and never otherwise. `App.tsx` works it out from the
+  players and a React context (`ui/botHints.ts`) carries it to both screens. A swiped card, or one
+  that plays itself, gets no hint.
 - **Claims:** a player (not dummy) claims how many of the tricks left their side will take. Their
   hand is shown to everyone and play stops. The claimer's opponents answer, but never dummy: when a
   defender claims, declarer answers alone. One refusal ends the claim and play goes on; the
-  claimer can take it back until it's accepted.
+  claimer can take it back until it's accepted. A claim that passed you by (you neither made nor
+  answered it: your partner's, or any while you're dummy; `claimPassedBy` in `core/play.ts`) and
+  ended the board holds the finished table on your screen, the claimer's cards face up and "North
+  claimed the last 4 tricks; East and West accepted", until you tap **Continue** (asked for, Dec
+  2026: a bot partner's claim, accepted by bot opponents within a second, ended the board before
+  you could take it in). Only your screen waits; the table moving to another board ends it.
 - **The end:** the last card or an accepted claim saves the result straight away: the backend
   works out the tricks with `core/play.ts` (`finalTricks`) and pushes it like any result, entered
   by whoever ended the play. Each device keeps the finished table on screen for 3 seconds, with
-  the outcome in the status strip ("Game down 1: 9 tricks"), then shows the result screen. A
-  wrong result is corrected as usual.
+  the outcome in the status strip ("Game down 1: 9 tricks"), then shows the result screen (or, after
+  a claim that passed you by, until you tap Continue: see Claims). A wrong result is corrected as usual.
 
 **End game:** the owner can end the game (the API has it; there's no button for it yet).
 
@@ -548,6 +574,13 @@ review inline: the auction with every call tappable for its meaning and reason, 
 compared with the bot's. You always bid and play your own seat; the "Bots bid for me" switch (the
 bots taking your seat too) was removed, since the reviews already show what the bots would do. The goals, design and stages are in [BOT.md](BOT.md).
 
+**Replay board** (asked for after the reviews, Dec 2026): on the result screen, beside Next board
+(and on the last board too), an outlined button plays the board again from its auction (`POST
+/boards/:board/replay`, reusing `startAuction`: its calls, cards and claim go). Practice only
+(every other player a bot, checked by the backend), so nobody else's result changes; no
+confirmation, as the reviews are what you just read. The new result replaces the old, in the tally
+too: it's practice, and keeping every attempt would need a results table keyed by attempt.
+
 ### New partners and your game history
 
 Switching partners partway through an evening (feedback, Nov 2026) is done without a tally that
@@ -591,8 +624,9 @@ three of EPBot's 1NT defences turned off.
 DDS (the double-dummy solver, Apache 2.0) is compiled to WebAssembly and committed in
 `frontend/src/dds/` (rebuilding: its README). `services.ts` wires `doubleDummy`, a pool of up to 4
 Web Workers started on first use, behind `DoubleDummySolver` (`core/doubleDummy.ts`), so core code
-uses it without knowing about workers. It's used for the bots' card play (see [BOT.md](BOT.md))
-and to score bidding-practice contracts whose game file has no double dummy: the
+uses it without knowing about workers. It's used for the bots' card play (see [BOT.md](BOT.md)),
+for the double dummy and optimal contract after each board (above), and to score
+bidding-practice contracts whose game file has no double dummy: the
 owner's device solves the contract and saves the result with `PUT /boards/:board`. The backend never
 runs it (its CPU allowance per request is far too small).
 
@@ -716,6 +750,7 @@ the player with `isCreator`; there's no separate host key.
 | `DELETE /api/events/:code/requests/:id` | The requester | Withdraw the request |
 | `POST /api/events/:code/requests/:id/answer` | A player | `{ allow }`. First answer wins. Allowing gives the seat (and its results) the requester's key and name; the old key stops working and the old device is disconnected |
 | `POST /api/events/:code/boards/:board/play` | Owner | Start a board on the devices by hand: its auction, or its cards when the contract is already in (one board at a time) |
+| `POST /api/events/:code/boards/:board/replay` | Owner | Practice only (every other player a bot): play the table's finished board again from its auction; its calls, cards and claim go, and the new result replaces the old |
 | `POST /api/events/:code/boards/:board/calls` | The player whose turn it is (the creator for a bot) | `{ seq, call }`: make a call ("1H", "3NT", "PASS", "X", "XX"). `seq` is its number in the auction, so a double tap can't call twice. Checked with `core/auction.ts`; the last pass saves the contract (or the passed-out result) |
 | `POST /api/events/:code/boards/:board/cards` | The player whose turn it is (declarer for dummy) | `{ seq, card }`: play a card. `seq` is its number on the board, so a double tap can't play twice. Checked with `core/play.ts` |
 | `POST /api/events/:code/boards/:board/claim` | A player, not dummy (the owner for a bot) | `{ tricks, seat? }`: claim that many of the tricks left (`seat`: the bot's). Play stops until it's answered |
@@ -908,8 +943,11 @@ the game only by its date: no set ID or session name.
 - **Results distribution:** a table per board with columns *N/S Result*, *# of Pairs*, *PCT*,
   *MP %* (rounded). Gives every N/S score and how many tables got it (board 1: 14 scores over 127
   tables), but **not the contracts**. Later boards have smaller fields (boards 34–36: 1 table).
-- **Double dummy:** `#board_N_setup_dda` text, e.g. "NS 2N; NS 3♦; … Optimal Contract +110:
-  NS 3♦=". The hand-record PBN has full `DoubleDummyTricks` / `OptimumScore` / `ParContract`.
+- **Double dummy:** `#board_N_setup_dda` text, e.g. "NS 2N; EW 2♣; NS 1♠; EW 1♥; Optimal Contract
+  +100: EW 3♣×−1". The first part is each strain's highest makeable contract, for the side that goes
+  higher (not the full table), so we don't read it; we read the optimal contract: the score and
+  each contract ("; " between; a side or one seat, × for doubled, then =, +n or −n). The
+  hand-record PBN has full `DoubleDummyTricks` / `OptimumScore` / `ParContract`.
 - **Expert analysis:** only on some boards (1 and 8 in that set), in `#mm_N_…` with the auction
   and a write-up; other boards only link to Bridge Winners.
 - **Ignore:** the Top 50 tables (player names, clubs, and email addresses in popovers).

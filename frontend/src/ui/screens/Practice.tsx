@@ -26,11 +26,15 @@ interface Props {
   system: SystemSettings;
   /** Open the bidding system page. */
   onSystem: () => void;
+  /** Whether Confirm bids is on (the avatar menu, during a game). */
+  confirmBids: boolean;
+  /** Turn Confirm bids on, from the warning shown while it's off. */
+  onConfirmBids: () => void;
 }
 
 type Source = "random" | "upload";
 
-export function Practice({ open, name, onClose, onCreated, system, onSystem }: Props) {
+export function Practice({ open, name, onClose, onCreated, system, onSystem, confirmBids, onConfirmBids }: Props) {
   const [source, setSource] = useState<Source>("random");
   const [loaded, setLoaded] = useState<{ fileName: string; file: GameFileV1; game: Game } | null>(null);
   const [startBoard, setStartBoard] = useState(1);
@@ -155,6 +159,25 @@ export function Practice({ open, name, onClose, onCreated, system, onSystem }: P
             </Box>
           </Button>
         </Box>
+
+        {/*
+          With Confirm bids off, a bid goes as soon as it's tapped, so practice loses what makes it
+          practice: what your bid means and whether the bot agrees, before you make it. The switch is
+          only in the avatar menu during a game, so it's turned on from here.
+        */}
+        {!confirmBids && (
+          <Alert
+            severity="warning"
+            action={
+              <Button color="inherit" onClick={onConfirmBids}>
+                Turn on
+              </Button>
+            }
+          >
+            <strong>Confirm bids is off.</strong> Turn it on to see what each bid means, and whether the bot would bid it
+            too, before you make it.
+          </Alert>
+        )}
 
         {error && <Alert severity="error">{error}</Alert>}
       </Stack>

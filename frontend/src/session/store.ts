@@ -86,6 +86,8 @@ export interface GameStore {
    * contract was entered by hand.
    */
   startCardPlay(code: string, board: number): Promise<ResultDto>;
+  /** Practice only: play the table's finished board again, from its auction. */
+  replayBoard(code: string, board: number): Promise<ResultDto>;
   /** Make a call ("1H", "PASS", "X") as call number `seq` in the board's auction. Rejects with the reason if refused. */
   call(code: string, board: number, seq: number, call: string): Promise<CallDto>;
   /** Play a card ("SA") as card number `seq` (1–52) on the board. Rejects with the reason if refused. */
@@ -179,9 +181,6 @@ export interface ProfileStore {
    */
   biddingSystem(): SystemSettings;
   setBiddingSystem(system: SystemSettings): void;
-  /** Show bot hints ("✓ The bot would bid this too") while bidding and playing on the devices. Off unless turned on. */
-  botHints(): boolean;
-  setBotHints(on: boolean): void;
   /** Bids need confirming (pick, then Submit). On unless turned off. */
   confirmBids(): boolean;
   setConfirmBids(on: boolean): void;

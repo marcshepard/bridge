@@ -36,15 +36,6 @@ describe("the current game in the profile", () => {
   });
 });
 
-describe("bot hints", () => {
-  it("are off until turned on", () => {
-    const p = new LocalProfileStore();
-    expect(p.botHints()).toBe(false);
-    p.setBotHints(true);
-    expect(p.botHints()).toBe(true);
-  });
-});
-
 describe("game history", () => {
   const entry = (code: string, startedAt: string, net = 10): GameHistoryEntry => ({
     code,

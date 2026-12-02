@@ -162,6 +162,23 @@ export function claimAnswerers(claimer: Seat, declarer: Seat): Seat[] {
   return SEATS.filter((s) => s !== claimer && s !== partnerOf(claimer) && s !== dummyOf(declarer));
 }
 
+/**
+ * The seats a player makes and answers claims for: their own, and declarer's too when they play
+ * the contract for a bot declarer (they're its dummy).
+ */
+export function claimSeatsOf(seat: Seat, declarer: Seat, isBot: (s: Seat) => boolean): Seat[] {
+  const actor = declaringPlayer(declarer, isBot);
+  return actor === seat && actor !== declarer ? [seat, declarer] : [seat];
+}
+
+/**
+ * A claim that was out of this player's hands: they didn't make it and weren't asked about it (their
+ * partner claimed, or they're dummy). When it ends the board, they get a moment to take it in.
+ */
+export function claimPassedBy(claim: Claim, declarer: Seat, mine: Seat[]): boolean {
+  return !mine.includes(claim.seat) && !claimAnswerers(claim.seat, declarer).some((s) => mine.includes(s));
+}
+
 export function claimAccepted(claim: Claim, declarer: Seat): boolean {
   return claimAnswerers(claim.seat, declarer).every((s) => claim.acceptedBy.includes(s));
 }

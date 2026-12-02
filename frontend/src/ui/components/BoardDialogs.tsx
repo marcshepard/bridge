@@ -5,16 +5,16 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 import type { BoardComparison } from "../../core/compare";
+import type { Par } from "../../core/doubleDummy";
 import { scoreFor } from "../../core/scoring";
 import { type Seat, directionOf } from "../../core/types";
 import type { Board, Game } from "../../providers/types";
-import { ResultText, ScoreText } from "../controls/BridgeText";
-import { Section } from "../controls/Layout";
+import { ParText, ResultText, ScoreText } from "../controls/BridgeText";
 import { SheetDialog } from "../controls/SheetDialog";
 import { HelpTip } from "../controls/HelpTip";
+import { useDoubleDummy } from "../doubleDummy";
 import { boardLabel, formatImps, netParts } from "../labels";
 import { Breakdown } from "./Breakdown";
-import { DoubleDummyTable } from "./DoubleDummyTable";
 import { Traveller } from "./Traveller";
 
 interface Props {
@@ -40,22 +40,15 @@ function MostCommon({ c }: { c: BoardComparison }) {
   return <ScoreText score={g.score} />;
 }
 
-/** Double-dummy par (for your side, like every score shown), with the par contracts when the source names them. */
-function Par({ board, seat }: { board: Board; seat: Seat }) {
-  const par = board.doubleDummy?.par;
-  if (!par) return null;
+/** The optimal contract (for your side, like every score shown), as on the result screen. */
+function OptimalContract({ par, seat }: { par: Par; seat: Seat }) {
   return (
     <>
       <ScoreText score={scoreFor(directionOf(seat), par.nsScore)} />
-      {par.contracts.length > 0 && (
+      {(par.contracts.length > 0 || par.nsScore === 0) && (
         <>
           {" ("}
-          {par.contracts.map((r, i) => (
-            <span key={i}>
-              {i > 0 && "; "}
-              <ResultText result={r} />
-            </span>
-          ))}
+          <ParText par={par} />
           {")"}
         </>
       )}
@@ -103,37 +96,30 @@ export function BreakdownDialog({ open, onClose, board, seat, c }: Props) {
 }
 
 /**
- * The board's analysis from the source, when it has any: the expert commentary and the double-dummy
- * tricks. Closed to start with, so the table can talk the board over before anyone reads it.
+ * The source's expert commentary, when it has any. Closed to start with, so the table can talk the
+ * board over before anyone reads it. (The double dummy is behind the optimal contract on the
+ * result screen.)
  */
-function Analysis({ board, seat }: { board: Board; seat: Seat }) {
-  const tricks = board.doubleDummy?.tricks;
-  if (!board.commentary && !tricks) return null;
+function Analysis({ board }: { board: Board }) {
+  if (!board.commentary) return null;
   return (
     <Accordion variant="outlined" disableGutters sx={{ mb: 2 }}>
       <AccordionSummary expandIcon={<ExpandMoreIcon />} aria-controls="analysis-content" id="analysis-header">
         <Typography variant="subtitle1" component="h3">
-          {board.commentary ? "Expert analysis" : "Double dummy"}
+          Expert analysis
         </Typography>
       </AccordionSummary>
       <AccordionDetails id="analysis-content">
-        {board.commentary && (
-          <Typography sx={{ whiteSpace: "pre-line", pl: 2, borderLeft: 3, borderColor: "primary.main" }}>
-            {board.commentary}
-          </Typography>
-        )}
-        {tricks && board.commentary && (
-          <Section title="Double dummy" id="dd">
-            <DoubleDummyTable dd={{ tricks }} direction={directionOf(seat)} />
-          </Section>
-        )}
-        {tricks && !board.commentary && <DoubleDummyTable dd={{ tricks }} direction={directionOf(seat)} />}
+        <Typography sx={{ whiteSpace: "pre-line", pl: 2, borderLeft: 3, borderColor: "primary.main" }}>
+          {board.commentary}
+        </Typography>
       </AccordionDetails>
     </Accordion>
   );
 }
 
 export function FieldDialog({ open, onClose, board, seat, c }: Props) {
+  const par = useDoubleDummy(open ? board : null)?.par;
   return (
     <SheetDialog open={open} onClose={onClose} title={`Board ${board.number}: the field`}>
       {c.fieldSize === 0 ? (
@@ -141,7 +127,7 @@ export function FieldDialog({ open, onClose, board, seat, c }: Props) {
           <Alert severity="info" sx={{ mb: 2 }}>
             This game has no results from the original field for this board.
           </Alert>
-          <Analysis board={board} seat={seat} />
+          <Analysis board={board} />
         </>
       ) : (
         <>
@@ -159,9 +145,9 @@ export function FieldDialog({ open, onClose, board, seat, c }: Props) {
                 <li>
                   Most common result: <MostCommon c={c} />
                 </li>
-                {board.doubleDummy?.par && (
+                {par && (
                   <li>
-                    Double-dummy par: <Par board={board} seat={seat} />
+                    Optimal contract: <OptimalContract par={par} seat={seat} />
                   </li>
                 )}
               </Stack>
@@ -192,7 +178,7 @@ export function FieldDialog({ open, onClose, board, seat, c }: Props) {
               </Typography>
             </Stack>
           </Stack>
-          <Analysis board={board} seat={seat} />
+          <Analysis board={board} />
           <Traveller c={c} />
         </>
       )}

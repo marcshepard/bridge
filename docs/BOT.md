@@ -261,8 +261,9 @@ generation, 2019), where more copies barely help. Devices differ about tenfold.
   their calls after a short pause. Their hands aren't shown.
 - **Practice with bots** on Home: pick the built-in game or upload one, then **Bidding only** or
   **Bidding and play**, and whether you bid South or watch the bots bid all four seats.
-- **Bot hints** (the avatar menu): before you bid, whether the bot would bid it too (with
-  Confirm bids on; with it off there's no hint during the auction).
+- **Bot hints** (practice only, no setting): before you bid, whether the bot would bid it too (with
+  Confirm bids on; with it off there's no hint during the auction). Never in a game with other
+  people.
 - **The bidding review:** the auction; tapping a call shows what it means, what that hand had shown
   so far, what the bidding had shown about every hand before it, and for your calls whether the bot
   would have bid the same and, if not, what. Your calls the bot would have bid differently are
@@ -306,7 +307,18 @@ generation, 2019), where more copies barely help. Devices differ about tenfold.
   side's card.
 - **Claims:** a bot answers a claim by checking it on its deals (the claimer's hand is shown): it
   accepts if the claimer's side takes the tricks claimed on every one, and refuses otherwise. A bot
-  declarer claims when the rest of the tricks are its side's on every deal.
+  declarer claims when its side takes the same tricks on every deal and one card it could lead now
+  makes them on every deal (`sureTricks`). The second part (Dec 2026) stops a claim that rests on a
+  guess: double dummy finds the winning line on each deal, so a two-way finesse makes on every deal,
+  by a different card each time. It only looks at the next card; a guess later in the hand can
+  still slip through. Besides the 24 deals that fit the bidding, the claim check adds one deal for
+  each suit and each defender with that suit breaking as badly as the cards seen allow (`badBreaks`,
+  up to 8, bidding ignored): random deals rarely split a suit that badly, and a bad break is what
+  usually beats a claim. This came from a hand Marc played: East claimed 10 of 11, which held on
+  the actual cards but would have failed had South's ♣J lead been a singleton (North holding
+  ♣T64), about 1 layout in 20 and none of them among its 24. Ignoring the bidding makes the bots
+  claim a little less often, never wrongly. A claim can still be beaten by an unlikely layout that
+  isn't a one-suit bad break.
 - **Repeatable:** seeded from the deal and the cards so far, so the play review (stage 5) can run a
   decision again. While EPBot is loading the bots wait; if it can't load, they play knowing nothing
   from the bidding.

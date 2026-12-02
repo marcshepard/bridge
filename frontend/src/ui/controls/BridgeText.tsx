@@ -4,6 +4,7 @@
 import { Box } from "@mui/material";
 import type { Call } from "../../core/auction";
 import { formatTrickResult } from "../../core/contract";
+import { type Par, parResult } from "../../core/doubleDummy";
 import { formatScore } from "../../core/scoring";
 import { type Contract, type Strain, type Suit, type TableResult, SUIT_SYMBOLS } from "../../core/types";
 import { suitColour } from "../suitColours";
@@ -56,6 +57,25 @@ export function ResultText({ result }: { result: TableResult }) {
   return (
     <span>
       <ContractText contract={result.contract} /> by {result.declarer}, {formatTrickResult(result)}
+    </span>
+  );
+}
+
+/**
+ * The optimal contracts as the result line writes a result: "3♣× by E/W, −1", "4♠ by N/S, made",
+ * "6NT by S, made" (only South makes it). Several are joined with "; ". None, with a score of 0, is
+ * "Passed out"; with any other score the source gave only the score, so there's nothing to write.
+ */
+export function ParText({ par }: { par: Par }) {
+  if (par.contracts.length === 0) return par.nsScore === 0 ? <>Passed out</> : null;
+  return (
+    <span>
+      {par.contracts.map((c, i) => (
+        <span key={i}>
+          {i > 0 && "; "}
+          <ContractText contract={c.contract} /> by {c.by.length === 2 ? `${c.by[0]}/${c.by[1]}` : c.by}, {formatTrickResult(parResult(c))}
+        </span>
+      ))}
     </span>
   );
 }

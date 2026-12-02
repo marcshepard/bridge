@@ -1,12 +1,15 @@
 /*
    Bridge Replay's entry points into DDS, the double-dummy solver (DDS 3, Apache 2.0), for the
-   WebAssembly build in frontend/src/dds/. Three calls:
+   WebAssembly build in frontend/src/dds/. Four calls:
 
      bd_table(pbn, out)          tricks for every declarer in every strain (20 numbers)
      bd_tricks(pbn, trump, lead) the most tricks the side on lead takes, in one strain
      bd_cards(pbn, trump, first, n, suits, ranks, out)
                                  every legal card for the player to move, part-way through a
                                  trick, with the tricks their side then takes (for card play)
+     bd_par(table, dealer, vul, out)
+                                 par from a table (bd_table's, or a game file's): the score and
+                                 the contracts, by DDS's own par rules
 
    bd_tricks is what a bot needs most: the tricks one contract makes, about a twentieth of the work
    of a full table. Each Web Worker loads its own copy, so one solver context per copy is enough.
@@ -135,6 +138,37 @@ int bd_cards(const char* pbn, int trump, int first, int n, const int* trickSuits
     }
   }
   out[0] = k;
+  return RETURN_NO_FAULT;
+}
+
+// Par for a deal, from its table (laid out as bd_table's `out`), by DDS's DealerParBin: the
+// contracts where neither side gains by bidding further, with the dealer's side getting in first.
+// dealer 0..3 = N, E, S, W; vul 0 = none, 1 = both, 2 = NS, 3 = EW.
+// out[0] = the par score (North-South's view), out[1] = how many contracts (0 when it's passed
+// out), then for each: level, denom (0 = NT, 1..4 = S, H, D, C), seats (0..3 = N, E, S, W; 4 = NS,
+// 5 = EW), under_tricks (doubled, when above 0), over_tricks. Returns 1, or a DDS error code.
+EMSCRIPTEN_KEEPALIVE
+int bd_par(const int* table, int dealer, int vul, int* out)
+{
+  if (table == nullptr || out == nullptr || dealer < 0 || dealer > 3 || vul < 0 || vul > 3) return RETURN_UNKNOWN_FAULT;
+  DdTableResults t{};
+  int k = 0;
+  for (int strain = 0; strain < DDS_STRAINS; ++strain)
+    for (int hand = 0; hand < DDS_HANDS; ++hand) t.res_table[strain][hand] = table[k++];
+  ParResultsMaster par{};
+  const int res = DealerParBin(&t, &par, dealer, vul);
+  if (res != RETURN_NO_FAULT) return res;
+  out[0] = par.score;
+  out[1] = par.number;
+  for (int i = 0; i < par.number && i < 10; ++i) {
+    const ContractType& c = par.contracts[i];
+    int* at = out + 2 + 5 * i;
+    at[0] = c.level;
+    at[1] = c.denom;
+    at[2] = c.seats;
+    at[3] = c.under_tricks;
+    at[4] = c.over_tricks;
+  }
   return RETURN_NO_FAULT;
 }
 

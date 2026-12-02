@@ -8,8 +8,9 @@
 // stays pinned at the bottom of the screen.
 
 import { Box, Button, Paper, Stack, Typography } from "@mui/material";
+import { useState } from "react";
 import { formatTableResult } from "../../core/contract";
-import { formatScore } from "../../core/scoring";
+import { formatScore, scoreFor } from "../../core/scoring";
 import type { BoardComparison } from "../../core/compare";
 import { hcp } from "../../core/deal";
 import type { Call } from "../../core/auction";
@@ -20,14 +21,16 @@ import type { TableSystems } from "../../core/bidding/system";
 import { BiddingReview } from "../components/BiddingReview";
 import { PlayReview } from "../components/PlayReview";
 import { BoardHeader } from "../components/BoardHeader";
+import { DoubleDummyDialog } from "../components/DoubleDummyDialog";
 import { Hand, SeatHand } from "../components/Hand";
-import { ContractText, ResultText, ScoreText } from "../controls/BridgeText";
+import { ContractText, ParText, ResultText, ScoreText } from "../controls/BridgeText";
 import { Compass } from "../controls/Compass";
 import { DetailButton } from "../controls/DetailButton";
 import { EditButton } from "../controls/EditButton";
 import { Panel, Screen, Section } from "../controls/Layout";
 import { type TabPanel, TabPanels } from "../controls/TabPanels";
 import { ScoreChip, type Tone } from "../controls/ScoreChip";
+import { useDoubleDummy } from "../doubleDummy";
 import { formatJoinCode, netParts, seatAndPlayer, vulnerableShort } from "../labels";
 import { BidHand } from "./BidHand";
 import { PlayHand } from "./PlayHand";
@@ -118,6 +121,8 @@ interface Props {
     onClaim: (tricks: number, seat?: Seat) => Promise<void>;
     onAnswerClaim: (accept: boolean, seat?: Seat) => Promise<void>;
     onWithdrawClaim: () => Promise<void>;
+    /** Play ended by a claim you weren't asked about: the table stays until you tap Continue. */
+    onContinue?: () => void;
   } | null;
   /** Correct the result (the owner only; without it the result is plain text). */
   onCorrect?: () => void;
@@ -134,12 +139,18 @@ interface Props {
   onNext?: () => void;
   /** Carry on in a new game with new partners (the owner of an online game with other people in it). */
   onNewPartners?: () => void;
+  /** Play this board again, from its auction (practice only, once it's over). */
+  onReplay?: () => void;
 }
 
 export function PlayBoard(p: Props) {
   const { board, seat, comparison: c } = p;
   const dir = directionOf(seat);
   const sideLabel = dir === "NS" ? "N/S" : "E/W";
+  // The board's double dummy, once there's a result to show it beside (from the game file, or
+  // worked out on this device).
+  const dd = useDoubleDummy(c ? board : null);
+  const [ddOpen, setDdOpen] = useState(false);
 
   const top = (
     <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 2 }}>
@@ -193,17 +204,30 @@ export function PlayBoard(p: Props) {
         onClaim={p.play.onClaim}
         onAnswerClaim={p.play.onAnswerClaim}
         onWithdrawClaim={p.play.onWithdrawClaim}
+        onContinue={p.play.onContinue}
       />
     );
   }
 
   // What comes next, at the bottom of the screen, however long the hands are.
+  // In practice, "Replay board" sits beside it (on the right, read second: moving on is the usual
+  // way), and on the last board too.
+  const replay = p.onReplay && (
+    <Button variant="outlined" size="large" onClick={p.onReplay} sx={{ flexShrink: 0 }}>
+      Replay board
+    </Button>
+  );
   const nextFooter = p.backTo ? (
     <Button variant="contained" size="large" fullWidth onClick={p.backTo.onBack}>
       Back to board {p.backTo.board}
     </Button>
   ) : p.next === null ? (
-    <Typography color="text.secondary">That was the last board.</Typography>
+    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+      <Typography color="text.secondary" sx={{ flex: 1 }}>
+        That was the last board.
+      </Typography>
+      {replay}
+    </Stack>
   ) : p.onNext ? (
     // After it, for an online game: carry on with new partners instead (a new game from the next
     // board). On the right, read second: Next board is the usual way on.
@@ -216,6 +240,7 @@ export function PlayBoard(p: Props) {
           New partners
         </Button>
       )}
+      {replay}
     </Stack>
   ) : (
     <Typography color="text.secondary" role="status">
@@ -436,6 +461,25 @@ export function PlayBoard(p: Props) {
           )}
         </Box>
       </Paper>
+
+      {/* The optimal contract, as the Common Game shows it; the rest of the double dummy behind it. */}
+      {dd?.par && (
+        <Box sx={{ mb: 1.5 }}>
+          <DetailButton
+            label="Optimal contract"
+            onClick={() => setDdOpen(true)}
+            ariaLabel={`Optimal contract ${formatScore(scoreFor(dir, dd.par.nsScore))}. Show the double dummy`}
+          >
+            <ScoreText score={scoreFor(dir, dd.par.nsScore)} />
+            {(dd.par.contracts.length > 0 || dd.par.nsScore === 0) && (
+              <>
+                : <ParText par={dd.par} />
+              </>
+            )}
+          </DetailButton>
+          <DoubleDummyDialog open={ddOpen} onClose={() => setDdOpen(false)} board={board} seat={seat} dd={dd} result={c.ours.result} />
+        </Box>
+      )}
 
       {resultTabs(trump, playReviewBody)}
     </Screen>

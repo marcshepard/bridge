@@ -138,3 +138,49 @@ export function sampleDeals(
   }
   return deals;
 }
+
+/**
+ * Deals where one suit breaks as badly as the cards seen allow: for each suit and each hidden seat
+ * that hasn't shown out of it, that seat holds every hidden card of the suit it has room for, and
+ * the other hidden cards are dealt at random (respecting voids). Bidding is ignored. Random deals
+ * rarely split a suit this badly, yet such a split is usually what beats a claim, so the bots'
+ * claim check adds these to its sample. Weight 1 each.
+ */
+export function badBreaks(state: PlayState, who: Seat, rand: () => number): WeightedDeal[] {
+  const hidden = hiddenSeats(state, who);
+  if (hidden.length < 2) return [];
+  const out = voids(state);
+  const pool = hidden.flatMap((s) => SUITS.flatMap((suit) => [...state.hands[s][suit]].map((rank) => cardIndex({ suit, rank }))));
+  const sizes = hidden.map((s) => SUITS.reduce((n, suit) => n + state.hands[s][suit].length, 0));
+  const suitOf = (i: number) => SUITS[Math.floor(i / 13)]!;
+  const deals: WeightedDeal[] = [];
+  for (const suit of SUITS) {
+    const inSuit = pool.filter((i) => suitOf(i) === suit);
+    if (inSuit.length < 2) continue; // no break to speak of
+    hidden.forEach((seat, k) => {
+      if (out[seat].has(suit)) return;
+      // A few tries: dealing the rest at random can corner a seat that's void in what's left.
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const split: number[][] = hidden.map(() => []);
+        split[k] = inSuit.slice(0, sizes[k]);
+        const rest = pool.filter((i) => !split[k]!.includes(i));
+        for (let i = rest.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [rest[i], rest[j]] = [rest[j]!, rest[i]!];
+        }
+        let ok = true;
+        for (const card of rest) {
+          const room = hidden.map((_, m) => m).filter((m) => split[m]!.length < sizes[m]! && !out[hidden[m]!].has(suitOf(card)));
+          if (room.length === 0) { ok = false; break; }
+          split[room[Math.floor(rand() * room.length)]!]!.push(card);
+        }
+        if (!ok) continue;
+        const hands = { ...state.hands };
+        hidden.forEach((s, m) => (hands[s] = handOf(split[m]!)));
+        deals.push({ hands, weight: 1 });
+        break;
+      }
+    });
+  }
+  return deals;
+}

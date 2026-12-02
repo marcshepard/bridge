@@ -1,14 +1,15 @@
 // Claims, for the bots. A bot answers a claim by checking it on deals from its own view (the
 // claimer's hand is shown, so it's known): it accepts if the claimer's side takes the tricks
 // claimed on every deal, playing perfectly; otherwise it refuses. A bot claims when its side's
-// tricks from here are the same on every deal: there's nothing left to play for.
+// tricks from here are the same on every deal, and one card it could play now makes them on every
+// deal: there's nothing left to play for, and no guess to make next.
 
-import type { DoubleDummySolver } from "../doubleDummy";
+import type { CardScore, DoubleDummySolver } from "../doubleDummy";
 import { type Claim, type PlayState, currentTrick, toPlay, tricksLeft } from "../play";
 import { hash, seeded } from "../random";
 import { type Seat, directionOf } from "../types";
 import type { PlayContext } from "./decide";
-import { decider, sampleDeals } from "./sample";
+import { badBreaks, decider, sampleDeals } from "./sample";
 
 const DEALS = 24;
 
@@ -38,14 +39,42 @@ export async function checkClaim(state: PlayState, claim: Claim, seat: Seat, ctx
     : { accept: false, reason: `on some deals it fails: as few as ${worst} tricks for the claimer's side` };
 }
 
-/** A claim for the bot to move, when its side's tricks are certain; null when there's still play in the hand. */
+/**
+ * A claim for the bot to move, when its side's tricks are certain; null when there's still play in
+ * the hand.
+ *
+ * Certain means two things on every deal it samples: its side takes the same tricks with perfect
+ * play, and one card it could lead now takes them all. The first alone isn't enough: double dummy
+ * finds the winning line on each deal, so a guess (which way to finesse, whom to throw in) makes
+ * the tricks on every deal, each time by a different card. The second catches a guess in the card
+ * to play now, not one later in the hand (that would mean solving every later turn too). Besides
+ * the deals that fit the bidding, it checks one deal per suit and defender with that suit breaking
+ * as badly as the cards seen allow.
+ */
 export async function botClaim(state: PlayState, ctx: PlayContext, solver: DoubleDummySolver): Promise<number | null> {
   const left = tricksLeft(state);
   if (left < 2 || currentTrick(state).cards.length > 0) return null;
-  const who = decider(state, toPlay(state));
+  const mover = toPlay(state);
+  const who = decider(state, mover);
   const deals = sampleDeals(state, who, ctx.shown, DEALS, 20_000, seedOf(state, ctx, `claim by ${who}`), [], ctx.systemFor);
   if (deals.length < 8) return null;
-  const tricks = await sideTricks(state, who, deals, solver);
-  const min = Math.min(...tricks);
-  return min === Math.max(...tricks) && min > 0 ? min : null;
+  // Random deals rarely break a suit badly, and a bad break is what usually beats a claim.
+  deals.push(...badBreaks(state, who, seedOf(state, ctx, `breaks for ${who}`)));
+  // The bot's side is on lead, so each card's tricks are its side's.
+  return sureTricks(await solver.cards(deals.map((d) => ({ hands: d.hands, trump: state.trump, leader: mover, trick: [] }))));
+}
+
+/**
+ * From each deal's cards and their tricks (the side on lead's), the tricks that are certain: the
+ * same best on every deal, and one card that makes them on every deal. Null if not, or none. The
+ * cards are the same on every deal: the leader's own, or dummy's.
+ */
+export function sureTricks(rows: CardScore[][]): number | null {
+  if (rows.length === 0) return null;
+  const best = rows.map((row) => Math.max(...row.map((r) => r.tricks)));
+  const sure = Math.min(...best);
+  if (sure === 0 || sure !== Math.max(...best)) return null;
+  const key = (r: CardScore) => r.card.suit + r.card.rank;
+  const everywhere = rows[0]!.some((first) => rows.every((row) => (row.find((r) => key(r) === key(first))?.tricks ?? 0) >= sure));
+  return everywhere ? sure : null;
 }

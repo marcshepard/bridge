@@ -1,11 +1,11 @@
-// One copy of DDS (the WebAssembly in dds.wasm), with plain calls: a full table, or one contract's
-// tricks. Synchronous: it runs inside a Web Worker in the browser (worker.ts), or directly in Node
+// One copy of DDS (the WebAssembly in dds.wasm), with plain calls: a full table, one contract's
+// tricks, every card's tricks part-way through the play, or the par on a table. Synchronous: it runs inside a Web Worker in the browser (worker.ts), or directly in Node
 // for tests and the bidding report (syncSolver.ts).
 
 import { handToString } from "../core/deal";
-import type { CardPlayJob, CardScore, DoubleDummyJob, DoubleDummyTable } from "../core/doubleDummy";
+import type { CardPlayJob, CardScore, DoubleDummyJob, DoubleDummyTable, Par, ParContract } from "../core/doubleDummy";
 import { nextSeat } from "../core/play";
-import type { Hand, Seat, Strain } from "../core/types";
+import type { Direction, Hand, Seat, Strain, Vulnerability } from "../core/types";
 import type { DdsModule } from "./dds.js";
 
 const SEATS: Seat[] = ["N", "E", "S", "W"];
@@ -21,7 +21,16 @@ export interface Engine {
   tricks(job: DoubleDummyJob): number;
   /** Every legal card for the player to move, with the tricks their side then takes. */
   cards(job: CardPlayJob): CardScore[];
+  /** The optimal contract on a table (DDS's DealerParBin). */
+  par(table: DoubleDummyTable, dealer: Seat, vul: Vulnerability): Par;
 }
+
+/** DDS's vulnerability codes. */
+const DDS_VUL: Record<Vulnerability, number> = { None: 0, Both: 1, NS: 2, EW: 3 };
+/** DDS's par strains (denom): no trumps first, unlike its tables. */
+const PAR_STRAINS: Strain[] = ["NT", "S", "H", "D", "C"];
+/** DDS's par seats: one player, or either of a side. */
+const PAR_SEATS: (Seat | Direction)[] = ["N", "E", "S", "W", "NS", "EW"];
 
 const DDS_SUITS = ["S", "H", "D", "C"] as const;
 const RANKS_LOW_TO_HIGH = "23456789TJQKA";
@@ -34,6 +43,7 @@ export function makeEngine(m: DdsModule): Engine {
   const suitsBuf = m._malloc(3 * 4);
   const ranksBuf = m._malloc(3 * 4);
   const cardsBuf = m._malloc((1 + 13 * 3) * 4);
+  const parBuf = m._malloc((2 + 10 * 5) * 4);
   const put = (hands: Record<Seat, Hand>) => m.stringToUTF8(toPbn(hands), strBuf, 128);
   return {
     table(hands) {
@@ -70,6 +80,23 @@ export function makeEngine(m: DdsModule): Engine {
           tricks: m.getValue(at + 8, "i32"),
         };
       });
+    },
+    par(table, dealer, vul) {
+      SEATS.forEach((seat, h) => DDS_STRAINS.forEach((strain, s) => m.setValue(tableBuf + (s * 4 + h) * 4, table[seat][strain], "i32")));
+      const rc = m._bd_par(tableBuf, SEATS.indexOf(dealer), DDS_VUL[vul], parBuf);
+      if (rc !== 1) throw new Error(`Double dummy par failed (${rc})`);
+      const get = (i: number) => m.getValue(parBuf + i * 4, "i32");
+      // Passed out comes back as one contract at level 0.
+      const contracts: ParContract[] = Array.from({ length: get(2) === 0 ? 0 : Math.min(get(1), 10) }, (_, i) => {
+        const [level, denom, seats, under, over] = [0, 1, 2, 3, 4].map((k) => get(2 + 5 * i + k)) as [number, number, number, number, number];
+        return {
+          // A sacrifice (going down) is doubled.
+          contract: { level, strain: PAR_STRAINS[denom]!, doubling: under > 0 ? "X" : "" },
+          by: PAR_SEATS[seats]!,
+          tricks: level + 6 + over - under,
+        };
+      });
+      return { nsScore: get(0), contracts };
     },
   };
 }

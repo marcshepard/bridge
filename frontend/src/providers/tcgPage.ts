@@ -8,7 +8,8 @@
 //   #board_setup_dealer "N Deals", #board_setup_vul "N-S Vul"        dealer and vulnerability
 //   #board_N_setup_north|east|south|west: one <div> per suit         the hands ("-" for a void)
 //   #stats_N table rows: N/S result | # of pairs | PCT | MP%        the field, as scores only
-//   #board_N_setup_dda "... Optimal Contract +110: NS 3♦="         par (N/S's point of view)
+//   #board_N_setup_dda "... Optimal Contract +100: EW 3♣×−1"       par (N/S's point of view) and
+//                                                                   its contracts ("; " between)
 //   #mm_N_ paragraphs (class bccmtfinal)                            expert commentary, when present
 //
 // The page gives each N/S score and how many tables got it, but not the contracts, so the field is
@@ -80,11 +81,32 @@ function readField(block: string, board: number): FieldResultFileV1[] {
   }));
 }
 
-function readPar(block: string, board: number): number | null {
+type ParFile = NonNullable<NonNullable<BoardFileV1["doubleDummy"]>["par"]>;
+type ParContractFile = NonNullable<ParFile["contracts"]>[number];
+
+const PAGE_STRAINS: Record<string, string> = { N: "NT", "♠": "S", "♥": "H", "♦": "D", "♣": "C" };
+
+/**
+ * One optimal contract as the page writes it: who ("NS", "EW", or one seat), the contract (× for
+ * doubled), and how it goes: "EW 3♣×−1", "NS 1N+1", "S 6N=".
+ */
+function readParContract(text: string): ParContractFile | null {
+  const m = /^(NS|EW|[NESW])\s+([1-7])(N|♠|♥|♦|♣)(××|×)?(=|\+\d+|[−-]\d+)$/.exec(text.trim());
+  if (!m) return null;
+  const level = Number(m[2]);
+  const diff = m[5] === "=" ? 0 : Number(m[5]!.replace("−", "-"));
+  const doubling = m[4] === "××" ? "XX" : m[4] === "×" ? "X" : "";
+  return { contract: `${level}${PAGE_STRAINS[m[3]!]}${doubling}`, declarer: m[1]!, tricks: level + 6 + diff };
+}
+
+function readPar(block: string, board: number): ParFile | null {
   const m = new RegExp(`id="board_${board}_setup_dda"[^>]*>([\\s\\S]*?)</div>`).exec(block);
   if (!m) return null;
-  const par = /Optimal Contract\s*([+\-−]?\d+)/.exec(textOf(m[1]!));
-  return par ? numberOf(par[1]!) : null;
+  const par = /Optimal Contract\s*([+\-−]?\d+)\s*:?(.*)$/.exec(textOf(m[1]!));
+  if (!par) return null;
+  // A contract written some other way is left out; the score still stands.
+  const contracts = par[2]!.split(";").map(readParContract).filter((c) => c !== null);
+  return { nsScore: numberOf(par[1]!), contracts };
 }
 
 function readCommentary(block: string, board: number): string | undefined {
@@ -132,7 +154,7 @@ export function tcgPageToGameFile(html: string, fileName: string): GameFileV1 {
       field: readField(block, number),
     };
     const par = readPar(block, number);
-    if (par !== null) board.doubleDummy = { par: { nsScore: par } };
+    if (par !== null) board.doubleDummy = { par };
     const commentary = readCommentary(block, number);
     if (commentary) board.commentary = commentary;
     boards.push(board);

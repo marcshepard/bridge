@@ -7,6 +7,7 @@
 // To add a new data source (The Common Game, ACBL Live, a friend's parser...), write a provider or an
 // importer that produces a `Game`. Nothing else in the app needs to change.
 
+import type { Par } from "../core/doubleDummy";
 import type { Hand, Seat, Strain, TableResult, Vulnerability } from "../core/types";
 
 export interface SourceInfo {
@@ -49,11 +50,8 @@ export interface DoubleDummy {
    * the source gives only the par score.
    */
   tricks?: Record<Seat, Record<Strain, number>>;
-  par?: {
-    /** Par score from North–South's point of view. */
-    nsScore: number;
-    contracts: TableResult[];
-  };
+  /** The optimal contract (par); `contracts` is empty when the source gives only the score. */
+  par?: Par;
 }
 
 export interface Board {

@@ -4,7 +4,7 @@
 // a traveller sheet shows, so a parser for any other source only has to emit this JSON.
 // See docs/DESIGN.md for a full example.
 
-import { parseContract, parseSeat, tableResult } from "../core/contract";
+import { parseSeat, tableResult } from "../core/contract";
 import { assertValidDeal, parseHand } from "../core/deal";
 import { scoreResult } from "../core/scoring";
 import {
@@ -37,6 +37,10 @@ export interface BoardFileV1 {
   doubleDummy?: {
     /** Optional when the source gives only the par score. */
     tricks?: Record<string, Record<string, number>>;
+    /**
+     * The optimal contracts: `declarer` is a seat, or "NS"/"EW" when either player of the side
+     * declares it the same. A sacrifice is written doubled ("3CX", 8 tricks).
+     */
     par?: { nsScore: number; contracts?: Array<{ contract: string; declarer: string; tricks: number }> };
   };
   commentary?: string;
@@ -137,8 +141,10 @@ function parseDoubleDummy(dd: NonNullable<BoardFileV1["doubleDummy"]>, where: st
     out.par = {
       nsScore: dd.par.nsScore,
       contracts: (dd.par.contracts ?? []).map((c) => {
-        parseContract(c.contract);
-        return tableResult(c.contract, c.declarer, c.tricks);
+        const r = tableResult(c.contract, c.declarer.length === 2 ? "N" : c.declarer, c.tricks);
+        if (!r.contract) throw new Error(`${where}: an optimal contract can't be a pass`);
+        const side = c.declarer.trim().toUpperCase();
+        return { contract: r.contract, by: side === "NS" || side === "EW" ? side : r.declarer!, tricks: r.tricks };
       }),
     };
   }

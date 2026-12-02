@@ -23,7 +23,7 @@ import type { Game } from "../../providers/types";
 import type { CallDto, ClaimDto, EventSnapshot, PlayDto, ResultDto, SkipBoardResponse } from "../../session/store";
 import { callCode, isAuctionOver, parseCall } from "../../core/auction";
 import { parseContract } from "../../core/contract";
-import { cardCode, parseCard } from "../../core/play";
+import { cardCode, claimPassedBy, claimSeatsOf, parseCard } from "../../core/play";
 import { doubleDummy, games, profile } from "../../services";
 import { BoardInfoDialog, BreakdownDialog, FieldDialog } from "../components/BoardDialogs";
 import { BiddingSystemDialog } from "../components/BiddingSystemDialog";
@@ -107,11 +107,22 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
     const r = wasLive === undefined ? undefined : snapshot.results.find((x) => x.board === wasLive);
     if (r?.onDevices && r.tricks !== null) setEnding(r.board);
   }
+  // Ended by a claim you neither made nor answered (your partner's, or any while you're dummy), the
+  // finished table stays, the claimer's cards face up, until you tap Continue: you weren't asked,
+  // so you get a moment to take it in. Only your screen waits: the result is saved, and the table
+  // moving on to another board ends it.
+  const endedBy = ending === null ? undefined : snapshot.claims.find((k) => k.board === ending);
+  const endDeclarer = ending === null ? null : (snapshot.results.find((r) => r.board === ending)?.declarer ?? null);
+  const holdEnd =
+    !!endedBy && !!endDeclarer && claimPassedBy(endedBy, endDeclarer, claimSeatsOf(seat, endDeclarer, (s) => bots.includes(s)));
   useEffect(() => {
-    if (ending === null) return;
+    if (ending === null || holdEnd) return;
     const timer = setTimeout(() => setEnding(null), END_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [ending]);
+  }, [ending, holdEnd]);
+  useEffect(() => {
+    if (ending !== null && ending !== tableBoard) setEnding(null);
+  }, [tableBoard]);
 
   // Tell everyone else when the owner corrects a board the table has moved on from: it changes
   // the tally.
@@ -219,6 +230,10 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
   const tallyLabel = tally.played === 0 ? `${dir}: no boards yet` : `${dir} ${formatMargin(tally.margin)}`;
 
   const live = !!shared && shared.onDevices && shared.tricks === null;
+  // Playing the board again: practice only (you and three bots), from the table's board once it's
+  // over, so you can try again after the reviews. The new result replaces the old.
+  const canReplay =
+    isOwner && bots.length === 3 && snapshot.mode !== "cards" && board.number === tableBoard && !!shared && !live && shared.contract !== "" && !skipped;
   // Being bid on the devices: the result has no contract yet. Passed out, the finished auction
   // stays on screen for the moment after, like the play table.
   const bidding =
@@ -357,6 +372,7 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
                   await games.withdrawClaim(snapshot.code, board.number);
                   onClaim(board.number, null);
                 },
+                onContinue: holdEnd && ending === board.number ? () => setEnding(null) : undefined,
               }
             : null
         }
@@ -376,6 +392,11 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
             : undefined
         }
         onNewPartners={canSwap && !swapping ? () => setDialog("partners") : undefined}
+        onReplay={
+          canReplay
+            ? () => void act("Couldn't replay the board", async () => onSaved(await games.replayBoard(snapshot.code, board.number)))
+            : undefined
+        }
       />
 
       {canSwap && dialog === "partners" && (
