@@ -101,10 +101,11 @@ export function HandTiles({ hand, trump, label = "Your cards", short = false, pl
   }
 
   // Swiping a card towards the table (up, or down from a hand at the top) plays it: the card follows
-  // the pointer that way, and let go past SWIPE_SHARE of its
-  // height it's played; short of that it drops back. Pointer events, so a finger, a mouse or a pen
-  // all work the same. A press that hardly moves stays a tap (the click picks the card).
-  const [drag, setDrag] = useState<{ key: string; dy: number } | null>(null);
+  // the pointer (freely sideways, since a finger heads diagonally for the middle, but never away from
+  // the table), and let go past SWIPE_SHARE of its height towards the table it's played; short of
+  // that it drops back. Only the movement towards the table decides. Pointer events, so a finger, a
+  // mouse or a pen all work the same. A press that hardly moves stays a tap (the click picks the card).
+  const [drag, setDrag] = useState<{ key: string; dx: number; dy: number } | null>(null);
   const press = useRef<{ id: number; y: number; x: number; height: number; moved: boolean } | null>(null);
   // When the last swipe ended: the click the browser sends straight after it isn't a tap.
   const swipedAt = useRef(0);
@@ -120,10 +121,11 @@ export function HandTiles({ hand, trump, label = "Your cards", short = false, pl
           onPointerMove: (e: PointerEvent<HTMLElement>) => {
             const pr = press.current;
             if (!pr || pr.id !== e.pointerId) return;
+            const dx = e.clientX - pr.x;
             const dy = e.clientY - pr.y;
-            if (!pr.moved && Math.hypot(dy, e.clientX - pr.x) < TAP_SLOP) return;
+            if (!pr.moved && Math.hypot(dy, dx) < TAP_SLOP) return;
             pr.moved = true;
-            setDrag({ key, dy: down ? Math.max(0, dy) : Math.min(0, dy) });
+            setDrag({ key, dx, dy: down ? Math.max(0, dy) : Math.min(0, dy) });
           },
           onPointerUp: (e: PointerEvent<HTMLElement>) => {
             const pr = press.current;
@@ -207,7 +209,7 @@ export function HandTiles({ hand, trump, label = "Your cards", short = false, pl
                     boxShadow: isPicked ? 4 : 1,
                     transform:
                       drag?.key === suit + rank
-                        ? `translateY(calc(${isPicked ? strip(-LIFT) : "0px"} + ${drag.dy}px))`
+                        ? `translate(${drag.dx}px, calc(${isPicked ? strip(-LIFT) : "0px"} + ${drag.dy}px))`
                         : isPicked
                           ? `translateY(${strip(-LIFT)})`
                           : undefined,
