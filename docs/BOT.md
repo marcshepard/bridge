@@ -21,7 +21,6 @@ Two reasons to have a bot at the table:
 | 1 person, 3 bots | Practice and learning | Feedback, a partner bot that bids the system you're learning, going at your own pace |
 | 3 people, 1 bot | Getting a fourth | Sensible bidding and play, no waiting on the bot, feedback off or private |
 | 2 people, 2 bots | Two partners practising together, or two friends against bots | Bot opponents that bid and defend sensibly; feedback for both people |
-| Demo game | Trying the app alone | Already exists for real cards (bots do nothing); online it becomes the 1 + 3 case |
 
 ## Goals
 
@@ -235,7 +234,7 @@ on the `quick` and `weak-dev` deals (24,685 calls).
 
 DDS 3.1.1 compiled to WebAssembly (324 KB), single-threaded copies in Web Workers
 (`frontend/src/dds/`; rebuilding: its README). Its answers match the double dummy stored in the
-demo game on every real board. Timings from the first prototype: the opening lead (the costliest
+sample game. Timings from the first prototype: the opening lead (the costliest
 card of a hand), 100 sample deals, 0.6 s on Marc's PC with 4 copies, about 5 s on an iPad (7th
 generation, 2019), where more copies barely help. Devices differ about tenfold.
 

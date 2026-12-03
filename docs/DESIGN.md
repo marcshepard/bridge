@@ -195,8 +195,7 @@ full deck, so nobody sees what's left, and the four hands never overlap.
 
 | Source | Deals | Field results | Status |
 |---|---|---|---|
-| Synthetic sample (`scripts/make_sample_game.py`) | random | **simulated** | Bundled, for development and tests (24 boards, small fields) |
-| Synthetic demo (`make_sample_game.py --demo`) | random | **simulated** | Used by the bot and double-dummy tests (no longer in the app): 36 boards, a few hundred made-up tables per board (far fewer on the last six), double dummy, made-up commentary on boards 9 and 16 |
+| Synthetic sample (`scripts/make_sample_game.py`) | random | **simulated** | Bundled, for development and tests, the bot and double-dummy tests among them (24 boards, small fields) |
 | PBN import | yes | if the file has a `[ScoreTable]` or per-table results | Works for any PBN file the user has |
 | JSON import (our format) | yes | yes | Works. Your friend's parser can emit this |
 | The Common Game archives | yes | yes (large national field) | **Asked for permission.** Their site sits behind Cloudflare bot protection, so automated fetching isn't possible or appropriate. |
@@ -686,8 +685,7 @@ The same goes for dev test players. A person who takes over a bot's seat stops b
 ### Not now
 
 Solo practice on one device (the original local-only app) was **removed**: the app is for exactly
-4 people playing a shared game. In-app bidding, and other ideas, are in
-[BACKLOG.md](BACKLOG.md).
+4 people playing a shared game.
 
 ## Backend: Cloudflare Workers + D1
 
@@ -903,8 +901,7 @@ in the Cloudflare dashboard without code changes.
 
 ## Ideas and parked work
 
-This file describes the existing app. Ideas that may or may not be built, and what was looked at
-and parked, are in [BACKLOG.md](BACKLOG.md).
+This file describes the existing app. What's left to build is in [BACKLOG.md](BACKLOG.md).
 
 ## Working notes for a new session
 

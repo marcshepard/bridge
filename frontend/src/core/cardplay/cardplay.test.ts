@@ -88,7 +88,7 @@ describe("dealing the hidden hands", () => {
 
 describe("the bots' card play", () => {
   it("plays a whole board sensibly: close to the double-dummy result", async () => {
-    const game = parseGameFile(JSON.parse(readFileSync(new URL("../../../../backend/src/demo/demo-game.json", import.meta.url), "utf8")));
+    const game = parseGameFile(JSON.parse(readFileSync(new URL("../../../public/games/sample-synthetic-01.json", import.meta.url), "utf8")));
     const board = game.boards.find((b) => b.number === 1)!;
     const deal = { dealer: board.dealer, vul: board.vul };
     const calls = botAuction(epbot, board.hands, deal, SAYC_DEFAULTS).map((d) => d.call);

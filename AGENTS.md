@@ -14,8 +14,7 @@ Guidance for AI coding agents (Claude Code, Codex, Copilot and others) working i
 
 ## Starting a new session
 
-Read [docs/BACKLOG.md](docs/BACKLOG.md) first: what's left to build, what's next, and what was
-looked at and parked. Then read **"Working notes for a new session"** in
+Read [docs/BACKLOG.md](docs/BACKLOG.md) first: what's left to build. Then read **"Working notes for a new session"** in
 [docs/DESIGN.md](docs/DESIGN.md): Marc's preferences, environment limits and data-source decisions
 carried over from earlier sessions. When a piece of work is done, take it out of the backlog (the
 git history records it) and update DESIGN.md if the design changed.
@@ -74,7 +73,7 @@ backend/                  Cloudflare Worker (Hono + D1 + a Durable Object). The 
   test/                   API tests, run in the Workers runtime (@cloudflare/vitest-plugin)
 scripts/                  Python data tools (sample-game generator; needs `endplay`)
 docs/DESIGN.md            Design and rationale, plus working notes for a new session
-docs/BACKLOG.md           What's left to build, and what was parked
+docs/BACKLOG.md           What's left to build
 docs/BOT.md               The bots: goals, design, stages, and how they're measured (the harness)
 .vscode/tasks.json        Install, start frontend/backend/both, tests, build, generate sample game
 ```
@@ -105,8 +104,7 @@ The bidding is EPBot's, not ours: don't write bidding rules of our own. Rebuildi
 version, or a change to `epbot/Interop.cs`) needs the .NET 10 SDK: `bash scripts/epbot/build.sh` in
 `frontend/`, then `npx vitest run src/epbot` (docs/BOT.md has the steps).
 
-From the repo root: `python scripts/make_sample_game.py` regenerates the sample game (`--demo`: the
-demo game in `backend/src/demo/`), after
+From the repo root: `python scripts/make_sample_game.py` regenerates the sample game, after
 `pip install -r scripts/requirements.txt`.
 
 ### When to run tests

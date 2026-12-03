@@ -409,7 +409,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         <li>
           <strong>Bot hints</strong> (in practice only): when the bid or card you've picked is the one the bot would
           choose with your cards, it says <strong>✓ The bot would bid this too</strong> (or <strong>play</strong>).
-          It doesn't tell you the bot's choice: try a few and see which gets the tick. You see it only while you pick:
+          To see the bot's bid outright, tap <strong>Bot's bid</strong> beside Submit: it picks that bid for you, with what it means, and you can still Submit it or pick another. (Cards have no such button: try a few and see which gets the tick.) You see it only while you pick:
           a bid needs <strong>Confirm bids</strong> on (tap your initial at the top right), and a card needs tap
           and <strong>Play</strong> (a card you swipe, or one that plays itself, gets no hint). In a game with other
           people there are no hints, so nobody gets help the others don't. The review after each board always shows

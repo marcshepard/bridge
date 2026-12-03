@@ -7,7 +7,7 @@
 // (EPBot), after a short pause so everyone can follow.
 // (Players see "bid" for every call, Pass and doubles included; "call" is only the code's word.)
 
-import { Box, Button, Typography } from "@mui/material";
+import { Box, Button, Stack, Typography } from "@mui/material";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { type Call, auctionResult, canCall, isAuctionOver, sameCall, toCall } from "../../core/auction";
 import { explainCall, oneLine } from "../../core/bidding/explain";
@@ -92,8 +92,8 @@ export function BidHand(p: Props) {
   }, [auto, calls.length, caller, engine]);
 
   // What the bot would bid with your hand here, worked out as your turn starts (the same engine as
-  // the bidding review, so the two agree). Only used to say so when your pick matches: a nudge, not
-  // the answer.
+  // the bidding review, so the two agree): to say so when your pick matches, and for the Bot's bid
+  // button, which picks it for you.
   // Only in practice (ui/botHints.ts), and only with Confirm bids on: with it off a bid goes
   // as soon as it's tapped, so there's no pick to show the hint on (the review after the board
   // still compares every bid).
@@ -122,6 +122,12 @@ export function BidHand(p: Props) {
   // during play. Meanings only, never a comparison with the bot, which would give hands away.
   const { review } = useReviewedAuction(board, calls, p.systems);
   const [explained, setExplained] = useState<number | null>(null);
+
+  /** Puts the bot's call in the box, as if you'd picked it yourself. */
+  function pickBotCall(call: Call) {
+    setLevel(call.kind === "bid" ? call.level : null);
+    setPicked(call);
+  }
 
   const allowed = (call: Call) => mine && canCall(dealer, calls, call);
   const bidAllowed = (lv: number, strain: Strain) => allowed({ kind: "bid", level: lv, strain });
@@ -184,22 +190,33 @@ export function BidHand(p: Props) {
         worded unlike the box's own buttons, so it never looks like a second "Pass".
       */}
       {submit && (
-        <Button
-          variant="contained"
-          size="large"
-          disabled={busy || !picked}
-          aria-label={picked ? `Submit ${callWords(picked)}` : undefined}
-          onClick={() => void send()}
-          sx={{ minWidth: (t) => t.spacing(20), mt: 0.5 }}
-        >
-          Submit
-          {picked && (
-            <>
-              &nbsp;
-              {picked.kind === "bid" ? <CallText call={picked} /> : callWords(picked)}
-            </>
+        <Stack direction="row" spacing={1} sx={{ justifyContent: "center", alignItems: "center", mt: 0.5 }}>
+          <Button
+            variant="contained"
+            size="large"
+            disabled={busy || !picked}
+            aria-label={picked ? `Submit ${callWords(picked)}` : undefined}
+            onClick={() => void send()}
+            sx={{ minWidth: (t) => t.spacing(20) }}
+          >
+            Submit
+            {picked && (
+              <>
+                &nbsp;
+                {picked.kind === "bid" ? <CallText call={picked} /> : callWords(picked)}
+              </>
+            )}
+          </Button>
+          {/*
+            Practice only (bot hints): picks the bid the bot would make, to see what it means and
+            Submit it, or pick something else. Asked for by players learning the system.
+          */}
+          {hints && botCall && (
+            <Button variant="outlined" disabled={busy} onClick={() => pickBotCall(botCall)}>
+              Bot's bid
+            </Button>
           )}
-        </Button>
+        </Stack>
       )}
     </Box>
   );
