@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocalProfileStore } from "./localProfile";
+import { closestLevel, levelCard } from "../core/bidding/levels";
 import { type CurrentGameInfo, type GameHistoryEntry, MAX_HISTORY } from "./store";
 
 const info = (title: string): CurrentGameInfo => ({ title, board: 12, boardCount: 36, others: ["Ann", "Bob", "Carol"], practice: false });
@@ -74,5 +75,17 @@ describe("confirm bids", () => {
     expect(p.confirmBids()).toBe(true);
     p.setConfirmBids(false);
     expect(p.confirmBids()).toBe(false);
+  });
+});
+
+describe("the bidding card in the profile", () => {
+  it("has no card until one is chosen, and bids by Basic SAYC meanwhile", () => {
+    const p = new LocalProfileStore();
+    expect(p.hasBiddingSystem()).toBe(false);
+    expect(closestLevel(p.biddingSystem())).toEqual({ level: "basic", changes: [] });
+    expect(p.biddingSystem().system).toBe("SAYC");
+    p.setBiddingSystem(levelCard("advanced", "21GF"));
+    expect(p.hasBiddingSystem()).toBe(true);
+    expect(p.biddingSystem()).toEqual(levelCard("advanced", "21GF"));
   });
 });

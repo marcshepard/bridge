@@ -4,6 +4,7 @@
 // such message.
 
 import CloseIcon from "@mui/icons-material/Close";
+import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import { Alert, Button, IconButton, Snackbar } from "@mui/material";
 import type { ReactNode } from "react";
 
@@ -13,8 +14,11 @@ export interface NoticeMessage {
   /** Changes for each new message, so a repeat of the same text still shows afresh. */
   key: string | number;
   text: ReactNode;
-  /** An optional follow-up, e.g. "Show board". */
-  action?: { label: string; onClick: () => void };
+  /**
+   * An optional follow-up, e.g. "Show board". With `help`, it's a "?" button instead of words
+   * (`label` then names it for screen readers), for a follow-up that explains the message.
+   */
+  action?: { label: string; onClick: () => void; help?: boolean };
   /** "warning" for something you need to do (default "info": news). */
   severity?: "info" | "warning";
   /** Stays until closed (or until the message is taken away), instead of going after a few seconds. */
@@ -45,7 +49,18 @@ export function Notice({ notice, onClose }: Props) {
         // An Alert drops its own close button when given an action, so both are here.
         action={
           <>
-            {notice?.action && (
+            {notice?.action?.help ? (
+              <IconButton
+                color="inherit"
+                aria-label={notice.action.label}
+                onClick={() => {
+                  notice.action!.onClick();
+                  onClose();
+                }}
+              >
+                <HelpOutlineIcon />
+              </IconButton>
+            ) : notice?.action && (
               <Button
                 color="inherit"
                 onClick={() => {

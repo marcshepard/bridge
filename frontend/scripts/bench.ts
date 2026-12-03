@@ -15,6 +15,12 @@
 //   npm run bench -- weak-defence <set> [--card k=v]                    bid every deal, compare with the set's baseline
 //   npm run bench -- weak-defence-baseline <set> [<run>]                make a defence run (default: the latest) the set's baseline
 //
+// Head-to-head: two cards by level (src/bench/levels.ts), both sides bidding, two tables, played out.
+//   npm run bench -- match <weak set> --a basic --b advanced [--boards N] [--dd-only] [--top 10]
+//   npm run bench -- match <weak set> --a advanced --b advanced --b-system 21GF                   SAYC against 2/1
+//   npm run bench -- sweep <weak set> [--boards 500 --system SAYC]      each switch off against Advanced, double dummy
+//   npm run bench -- sweep <weak set> --only "Namyats,DOPI"             just those switches
+//
 // A run can be named by its id, or as "latest" or "baseline" (with --set when there's more than
 // one set). Options for run and compare: --top <n> boards to list (10), --changed (list every
 // changed board), --min-boards <n> for a situation to be listed (15).
@@ -38,6 +44,10 @@ import { SyncSolver } from "../src/dds/syncSolver";
 import { SAYC_DEFAULTS, type SystemSettings } from "../src/core/bidding/system";
 import { type DefenceRunFile, type WeakDeal, type WeakSetDefinition, DEFAULT_WEAK_SET, defenceSummary, encodeTable, runDefenceBoard, weakDealSet } from "../src/bench/weak";
 import { epbotFromDisk } from "../src/epbot/node";
+import { type Level, LEVELS, levelCard } from "../src/core/bidding/levels";
+import { SWITCHES } from "../src/core/bidding/conventions";
+import { type MatchBoard, type MatchRunFile, type PlayReading, bidBoard, bidTable, boardImps, matchSummary, playOut, playedScore } from "../src/bench/match";
+import { bootstrapCi } from "../src/bench/report";
 
 interface Cache {
   definition: SetDefinition;
@@ -65,6 +75,11 @@ interface WeakCache {
 
 interface TableJob {
   table: WeakDeal;
+}
+
+/** Play one table out (the head-to-head match). */
+interface PlayJob {
+  play: { n: number; board: Pick<MatchBoard, "dealer" | "vul" | "pbn">; auction: string; reading: PlayReading };
 }
 
 // ---- Files ------------------------------------------------------------------------------------
@@ -149,6 +164,10 @@ async function main() {
       return weakDefence(need(rest[0], "the set's name"), args);
     case "weak-defence-baseline":
       return weakDefenceBaseline(need(rest[0], "the set's name"), rest[1]);
+    case "match":
+      return void (await match(need(rest[0], "the weak set's name"), args));
+    case "sweep":
+      return void (await sweep(need(rest[0], "the weak set's name"), args));
     default:
       console.log(USAGE);
   }
@@ -169,6 +188,11 @@ Competitive bidding: against the opponents' weak twos and preempts, against par.
   npm run bench -- weak-build <set> [--deals 1500 --seed 101]         deal a set and solve each deal (once)
   npm run bench -- weak-defence <set> [--card k=v]                    bid every deal, compare with the set's baseline
   npm run bench -- weak-defence-baseline <set> [<run>]                make a defence run (default: the latest) the set's baseline
+
+Head-to-head: two cards by level (basic, intermediate, advanced), both sides bidding, two tables, played out.
+  npm run bench -- match <weak set> --a basic --b advanced [--boards N] [--dd-only] [--top 10]
+  npm run bench -- match <weak set> --a advanced --b advanced --b-system 21GF                   SAYC against 2/1
+  npm run bench -- sweep <weak set> [--boards 500 --system SAYC]      each switch off against Advanced, double dummy
 
 A run is named by its id, or "latest" or "baseline" (add --set <name> when there's more than one set).
 For run and compare: --top <n> boards to list (10), --changed to list every changed board,
@@ -492,12 +516,175 @@ function weakDefenceBaseline(set: string, ref?: string) {
   console.log(`Defence baseline for "${key}" is now ${r.id} (${r.commit}${r.dirty ? ", with uncommitted changes" : ""}). Commit bench/weak-baselines.json to share it.`);
 }
 
+// ---- Head-to-head match ------------------------------------------------------------------------
+
+async function match(set: string, args: Args) {
+  const cache = await weakBuild(set, args);
+  const [levelA, levelB] = [args.str("a") ?? "basic", args.str("b") ?? "advanced"].map(levelOf) as [Level, Level];
+  const [systemA, systemB] = [args.str("a-system") ?? "SAYC", args.str("b-system") ?? "SAYC"].map((s) => {
+    if (s !== "SAYC" && s !== "21GF") throw new Error(`--a-system and --b-system: SAYC or 21GF, not "${s}"`);
+    return s;
+  }) as ["SAYC" | "21GF", "SAYC" | "21GF"];
+  // A card's name: its level, and its system when that isn't SAYC.
+  const a = systemA === "SAYC" ? levelA : `${levelA}-${systemA}`;
+  const b = systemB === "SAYC" ? levelB : `${levelB}-${systemB}`;
+  const count = Math.min(args.num("boards", cache.deals.length), cache.deals.length);
+  const started = Date.now();
+  const engine = await epbotFromDisk();
+  const cards = { a: levelCard(levelA, systemA), b: levelCard(levelB, systemB) };
+  const boards = cache.deals.slice(0, count).map((d, i) => bidBoard(engine, d, cache.tables[i]!, cards));
+  console.log(`Bid ${count} boards at two tables in ${Math.round((Date.now() - started) / 1000)} s.`);
+
+  const play = !args.flags.has("dd-only");
+  if (play) {
+    // Every table with a contract, once: a board bid the same way, read the same way, plays the same way.
+    const jobs: PlayJob["play"][] = [];
+    const key = (bd: MatchBoard, t: MatchBoard["t1"]) => `${bd.id}|${t.auction}|${JSON.stringify(t.reading)}`;
+    const index = new Map<string, number>();
+    for (const bd of boards) {
+      for (const t of [bd.t1, bd.t2]) {
+        if (t.declarer === null || index.has(key(bd, t))) continue;
+        index.set(key(bd, t), jobs.length);
+        jobs.push({ n: jobs.length, board: { dealer: bd.dealer, vul: bd.vul, pbn: bd.pbn }, auction: t.auction, reading: t.reading });
+      }
+    }
+    const tricks = await inWorkers<PlayJob, { n: number; tricks: number | null }>(
+      jobs.map((p) => ({ play: p })),
+      args.num("threads", availableParallelism() - 2),
+      "contracts played",
+    );
+    const took = new Map(tricks.map((t) => [t.n, t.tricks]));
+    for (const bd of boards) {
+      for (const t of [bd.t1, bd.t2]) {
+        if (t.declarer === null) continue;
+        t.tricks = took.get(index.get(key(bd, t))!) ?? null;
+        t.played = playedScore(bd, t.auction, t.tricks);
+      }
+    }
+  }
+  const now = new Date();
+  const result: MatchRunFile = {
+    id: `match-${set}-${a}-${b}-${stamp(now)}`,
+    set,
+    a,
+    b,
+    commit: git("rev-parse", "--short", "HEAD") || "unknown",
+    dirty: git("status", "--porcelain", "--", ":/", ":(exclude,top)frontend/bench").length > 0,
+    createdAt: now.toISOString(),
+    ms: Date.now() - started,
+    played: play,
+    boards,
+  };
+  writeJson(runPath(result.id), result, true);
+  console.log(matchSummary(result, args.num("top", 10)));
+  console.log(`Saved as ${result.id} (${Math.round(result.ms / 1000)} s).`);
+}
+
+function levelOf(name: string): Level {
+  if (!(LEVELS as readonly string[]).includes(name)) throw new Error(`No level called "${name}". Levels: ${LEVELS.join(", ")}`);
+  return name as Level;
+}
+
+/**
+ * Each switch a card can turn off (conventions.ts), and standard Blackwood, checked one at a time: a
+ * card with just that change against Advanced, two tables, double dummy. How many boards it changes,
+ * what it costs, and its worst boards, to read for odd auctions before the switch is offered.
+ */
+async function sweep(set: string, args: Args) {
+  const cache = await weakBuild(set, args);
+  const count = Math.min(args.num("boards", 500), cache.deals.length);
+  const system = (args.str("system") ?? "SAYC") as "SAYC" | "21GF";
+  const base = levelCard("advanced", system);
+  const engine = await epbotFromDisk();
+  const started = Date.now();
+  const deals = cache.deals.slice(0, count);
+  // Advanced against itself: both tables bid the same.
+  const plain = deals.map((d, i) => bidTable(engine, d, cache.tables[i]!, base).auction);
+  // --only "Namyats,DOPI": just those switches (by id), without the levels.
+  const only = args.str("only")?.split(",").map((x) => x.trim());
+  const unknown = only?.filter((id) => !SWITCHES.some((s) => s.id === id)) ?? [];
+  if (unknown.length) throw new Error(`--only: no switch called ${unknown.join(", ")}. Switches: ${SWITCHES.map((s) => s.id).join(", ")}`);
+  const variants: { name: string; card: SystemSettings }[] = only
+    ? SWITCHES.filter((s) => only.includes(s.id)).map((s) => ({ name: `${s.names.join(" + ")} off`, card: { ...base, conventions: { [s.id]: false } } }))
+    : [
+    ...SWITCHES.map((s) => ({ name: `${s.names.join(" + ")} off`, card: { ...base, conventions: { [s.id]: false } } })),
+    { name: "Standard Blackwood", card: { ...base, blackwood: "standard" as const } },
+    { name: "Basic (whole level)", card: levelCard("basic", system) },
+    { name: "Intermediate (whole level)", card: levelCard("intermediate", system) },
+  ];
+  const rows: { name: string; changed: number; imps: number; ci: [number, number]; worst: MatchBoard[] }[] = [];
+  for (const v of variants) {
+    const boards = deals.map((d, i) => bidBoard(engine, d, cache.tables[i]!, { a: v.card, b: base }));
+    const changed = boards.filter((b, i) => b.t1.auction !== plain[i] || b.t2.auction !== plain[i]);
+    const imps = boards.map((b) => boardImps(b, "dd"));
+    rows.push({
+      name: v.name,
+      changed: changed.length,
+      imps: imps.reduce((a, b) => a + b, 0) / boards.length,
+      ci: bootstrapCi(imps),
+      worst: [...changed].sort((x, y) => boardImps(x, "dd") - boardImps(y, "dd")).slice(0, 3),
+    });
+    process.stdout.write(`\r  ${rows.length} of ${variants.length} checked, ${Math.round((Date.now() - started) / 1000)} s   `);
+  }
+  process.stdout.write("\n");
+  const now = new Date();
+  const id = `sweep-${set}-${system}-${stamp(now)}`;
+  writeJson(runPath(id), { id, set, system, boards: count, createdAt: now.toISOString(), commit: git("rev-parse", "--short", "HEAD") || "unknown", rows }, true);
+  const f = (n: number) => (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(2);
+  console.log(`Each change against Advanced (${system}), ${count} boards, double dummy: IMPs a board for the changed card`);
+  for (const r of rows) console.log(`  ${r.name.padEnd(56)} ${String(r.changed).padStart(4)} boards changed  ${f(r.imps)} (${f(r.ci[0])} to ${f(r.ci[1])})`);
+  console.log("\nWorst boards for each (the changed card's auctions first, North–South at table 1):");
+  for (const r of rows) {
+    for (const b of r.worst.slice(0, args.num("worst", 1))) {
+      console.log(`  ${r.name}: board ${b.id}, ${boardImps(b, "dd")} IMPs\n    ${b.t1.auction} → ${b.t1.contract}\n    ${b.t2.auction} → ${b.t2.contract}`);
+    }
+  }
+  console.log(`Saved as ${id} (${Math.round((Date.now() - started) / 1000)} s).`);
+}
+
+/** Jobs spread over worker threads (each with its own double-dummy solver); the answers in any order. */
+async function inWorkers<J, R>(jobs: J[], threads: number, what: string): Promise<R[]> {
+  if (jobs.length === 0) return [];
+  const n = Math.max(1, Math.min(threads, jobs.length));
+  const out: R[] = [];
+  const started = Date.now();
+  console.log(`Playing ${jobs.length} contracts on ${n} threads…`);
+  await new Promise<void>((done, fail) => {
+    let next = 0;
+    const workers = Array.from({ length: n }, () => new Worker(new URL(import.meta.url)));
+    const send = (w: Worker) => {
+      if (next < jobs.length) w.postMessage(jobs[next++]!);
+    };
+    for (const w of workers) {
+      w.on("error", fail);
+      w.on("message", (m: R) => {
+        out.push(m);
+        if (out.length % 50 === 0 || out.length === jobs.length) {
+          const secs = (Date.now() - started) / 1000;
+          process.stdout.write(`\r  ${out.length} of ${jobs.length} ${what}, about ${Math.round((secs / out.length) * (jobs.length - out.length))} s to go   `);
+        }
+        if (out.length === jobs.length) {
+          process.stdout.write("\n");
+          void Promise.all(workers.map((x) => x.terminate())).then(() => done());
+        } else send(w);
+      });
+      send(w);
+    }
+  });
+  return out;
+}
+
 // ---- Entry point (last, so everything above is defined) ----------------------------------------
 
 if (!isMainThread) {
   // A worker: solve every layout of each deal it's sent.
   const solver = new SyncSolver();
-  parentPort!.on("message", async (job: LayoutJob | TableJob) => {
+  parentPort!.on("message", async (job: LayoutJob | TableJob | PlayJob) => {
+    if ("play" in job) {
+      const { n, board, auction, reading } = job.play;
+      parentPort!.postMessage({ n, tricks: await playOut(board, auction, reading, solver) });
+      return;
+    }
     if ("table" in job) {
       parentPort!.postMessage({ id: job.table.id, table: encodeTable(await solver.table(handsOf(job.table))) });
       return;

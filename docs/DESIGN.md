@@ -604,16 +604,45 @@ spans partnerships: each partnership plays its own game, and each person's histo
 
 Each player's bidding system (SAYC or 2/1 game forcing, with the choices it leaves open set their
 way) is kept on their device (`ProfileStore.biddingSystem`) and sent as `system` when they create,
-join or practise. The backend checks it with `parseSystemSettings` (anything not allowed falls back
+join or practise. Besides the page's choices, a card can turn off conventions one at a time
+(`conventions`: the switches in `core/bidding/conventions.ts`, by EPBot's name, only the ones the
+harness has checked). Levels are cards made from these (`core/bidding/levels.ts`): Basic, Intermediate
+and Advanced (EPBot's card as it comes); a card stores no level, and `closestLevel` sums it up as
+the level it's fewest changes from. A device has no card until one is chosen
+(`hasBiddingSystem`); until then it bids by Basic SAYC. The first time a player is about to bid
+with bots or other devices (practice, or starting or joining a game not played with real cards), "How
+do you play?" (`ui/components/HowDoYouPlayDialog.tsx`, through `askCard` in `App.tsx`) asks for a
+system and a level, SAYC and Basic picked; "Save and continue" saves the card and carries on, and
+backing out starts nothing. Until then Home's card line says "Not configured" (tapping it asks the
+same question, with just "Save"). Profiles saved before this hold the card
+they played by, so they count as chosen. The backend checks it with `parseSystemSettings` (anything not allowed falls back
 to the system's card as it comes, so settings from before EPBot read as SAYC) and stores it on the
 player; it's fixed from then on, and it's in the snapshot (`PublicPlayer.system`: not secret,
 opponents may know your agreements). Each side bids by one card (`tableSystems` in
-`session/session.ts`): the owner's on the owner's side, else the first person on that side, else
-SAYC as it comes. EPBot reads and chooses each call by the card of the side making it
+`session/session.ts`): the owner's on the owner's side, else the first person on that side to
+join; a side of bots bids by the owner's card (so a newcomer's bot opponents play what they know),
+and SAYC as it comes only when the owner sent none. When a player's side bids by their partner's card and
+theirs differs, they're told as the game starts, with how it differs (`sideCardNotice` in
+`ui/cardWords.ts`, from `differences` in `core/bidding/levels.ts`) and a button to see it; seats are
+only set when the game starts, so the lobby can't say this, and shows only the card you brought.
+During that game the Bidding system page (from the menu, or the notice's button) opens on the
+partner's card in a read-only tab of its own ("Ann's card", `partnerCard`), before My card and Add
+more, so the player can see what they're playing; its warnings say each thing that applies (their
+side uses Ann's card; their own card has changed since they joined).
+Home shows your card on one line ("Bidding card: SAYC · Basic ✎"), opening the page. In the
+bidding review, an alerted call of your side's names the convention it comes from: EPBot doesn't
+say, so `conventionOf` (`core/bidding/conventionOf.ts`) reads the auction again with each of the
+card's conventions off in turn, when the call is opened. If your own card plays it, "Don't play
+this? Turn it off" opens the page at that line, its switch focused. EPBot reads and chooses each call by the card of the side making it
 (`epbotCard` in `core/bidding/system.ts` turns a card into EPBot's system and conventions). The
 Bidding system page edits your card (from the avatar menu and the practice screen) or shows a
-game's two cards, read-only (from a bidding review); "Also played" lists the rest of what EPBot
-plays in that system, one per line under the page's headings, each tappable for what it means.
+game's two cards, read-only (from a bidding review). At the top, the system and a read-only summary
+(`ui/cardWords.ts`: "SAYC · Basic + 2 changes", tappable for what it means). Then two views: "My card"
+(the choices, what's on, and what you've turned off from your level, marked) and "Add more" (what's
+off, the next level's first); each line has its name (a text button: a pop-up says what it means),
+level dots in a column on the right (`controls/LevelDots`) and a switch, and stays in its view until you change views. Leads and signals
+follow; "Start over from a level…" sits at the bottom and says what it would change first. "Also
+played" lists what EPBot plays that isn't a switch, under the page's headings, each tappable.
 EPBot gives only names, so the words are ours (`ui/conventionWords.ts`), written from what EPBot did
 with each convention on and off over 900 deals; a test checks every listed one has words. EPBot's
 card-play signals are left out (our card-play bots don't use them). "Over their 1NT: Natural" is all

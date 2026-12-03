@@ -4,6 +4,7 @@
 // the visit, from memory; it just isn't remembered after a reload.
 
 import { type SystemSettings, parseSystemSettings } from "../core/bidding/system";
+import { levelCard } from "../core/bidding/levels";
 import { type CurrentGameInfo, type GameHistoryEntry, type HistoryPlayer, MAX_HISTORY, type ProfileStore } from "./store";
 
 interface Profile {
@@ -18,7 +19,8 @@ interface Profile {
   /** Bids need confirming (on unless turned off). */
   confirmBids: boolean;
   /** Your bidding system; checked on reading, so an old or damaged one falls back to SAYC. */
-  biddingSystem: SystemSettings;
+  /** Null until the player has chosen one (they're asked the first time they bid). */
+  biddingSystem: SystemSettings | null;
   /** Your online games, newest first; checked on reading. */
   history: GameHistoryEntry[];
 }
@@ -92,14 +94,15 @@ export class LocalProfileStore implements ProfileStore {
           lastInGameAt: p.lastInGameAt ?? null,
           installBannerClosed: p.installBannerClosed ?? false,
           confirmBids: p.confirmBids !== false,
-          biddingSystem: parseSystemSettings(p.biddingSystem),
+          // A profile saved before cards were chosen holds the card it played by: it counts as chosen.
+          biddingSystem: p.biddingSystem ? parseSystemSettings(p.biddingSystem) : null,
           history: readHistory(p.history),
         };
       }
     } catch {
       // Unreadable or unavailable: start fresh.
     }
-    return { name: "", playerIds: {}, currentGame: null, currentGameInfo: null, lastInGameAt: null, installBannerClosed: false, confirmBids: true, biddingSystem: parseSystemSettings(null), history: [] };
+    return { name: "", playerIds: {}, currentGame: null, currentGameInfo: null, lastInGameAt: null, installBannerClosed: false, confirmBids: true, biddingSystem: null, history: [] };
   }
 
   private write(): void {
@@ -164,7 +167,11 @@ export class LocalProfileStore implements ProfileStore {
   }
 
   biddingSystem(): SystemSettings {
-    return this.profile.biddingSystem;
+    return this.profile.biddingSystem ?? levelCard("basic", "SAYC");
+  }
+
+  hasBiddingSystem(): boolean {
+    return this.profile.biddingSystem !== null;
   }
 
   setBiddingSystem(system: SystemSettings): void {

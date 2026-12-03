@@ -19,6 +19,8 @@ interface Props {
   name: string;
   onClose: () => void;
   onCreated: (code: string) => void;
+  /** Make sure the player has a bidding card (asks "How do you play?" if not); false if they backed out. */
+  askCard: () => Promise<boolean>;
 }
 
 interface Loaded {
@@ -40,7 +42,7 @@ function fieldSummary(game: Game): string {
 }
 
 
-export function StartGame({ open, name, onClose, onCreated }: Props) {
+export function StartGame({ open, name, onClose, onCreated, askCard }: Props) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [mode, setMode] = useState<GameMode | null>(null);
   const [startBoard, setStartBoard] = useState(1);
@@ -62,6 +64,8 @@ export function StartGame({ open, name, onClose, onCreated }: Props) {
 
   async function create() {
     if (!loaded || !mode) return;
+    // The card goes with the game, so choose it first; a real-cards game doesn't use one.
+    if (mode !== "cards" && !(await askCard())) return;
     setBusy(true);
     setError(null);
     try {

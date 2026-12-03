@@ -17,16 +17,21 @@ interface Props {
   initial?: string;
   /** Names the tab list for screen readers. */
   label: string;
+  /** Told when the reader switches tabs. */
+  onChange?: (id: string) => void;
 }
 
-export function TabPanels({ tabs, initial, label }: Props) {
+export function TabPanels({ tabs, initial, label, onChange }: Props) {
   const [current, setCurrent] = useState(tabs.some((t) => t.id === initial) ? initial! : tabs[0]?.id);
   if (tabs.length === 0) return null;
   return (
     <Box>
       <Tabs
         value={current}
-        onChange={(_, v: string) => setCurrent(v)}
+        onChange={(_, v: string) => {
+          setCurrent(v);
+          onChange?.(v);
+        }}
         variant="fullWidth"
         aria-label={label}
         sx={{ borderBottom: 1, borderColor: "divider", mb: 1.5 }}

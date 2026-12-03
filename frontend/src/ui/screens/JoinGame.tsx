@@ -21,7 +21,7 @@ import { useEffect, useId, useState } from "react";
 import { SEAT_NAMES } from "../../core/types";
 import { games } from "../../services";
 import { ApiError } from "../../session/apiGameStore";
-import type { PublicPlayer } from "../../session/store";
+import type { GameMode, PublicPlayer } from "../../session/store";
 import { SheetDialog } from "../controls/SheetDialog";
 import { isAway, sameName } from "../labels";
 
@@ -35,6 +35,8 @@ interface Props {
   initialCode?: string;
   onClose: () => void;
   onJoined: (code: string) => void;
+  /** Make sure the player has a bidding card (asks "How do you play?" if not); false if they backed out. */
+  askCard: () => Promise<boolean>;
 }
 
 /**
@@ -43,7 +45,7 @@ interface Props {
  */
 type Step =
   | { kind: "code" }
-  | { kind: "owner"; owner: PublicPlayer; players: PublicPlayer[] }
+  | { kind: "owner"; owner: PublicPlayer; players: PublicPlayer[]; mode: GameMode }
   | { kind: "pick"; reason: string; players: PublicPlayer[] }
   | { kind: "waiting"; requestId: string; players: PublicPlayer[]; back: Step };
 
@@ -52,7 +54,7 @@ function playerLabel(p: PublicPlayer): string {
   return p.noApp ? `${who} (without the app)` : isAway(p, null) ? `${who} (away)` : who;
 }
 
-export function JoinGame({ open, name, initialCode = "", onClose, onJoined }: Props) {
+export function JoinGame({ open, name, initialCode = "", onClose, onJoined, askCard }: Props) {
   const [code, setCode] = useState(initialCode);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -107,9 +109,11 @@ export function JoinGame({ open, name, initialCode = "", onClose, onJoined }: Pr
       const owner = snap?.players.find((p) => p.isCreator);
       const room = !!snap && snap.status === "lobby" && snap.players.length < 4;
       if (snap && !snap.you && room && owner && (isAway(owner, null) || sameName(owner.name, name))) {
-        setStep({ kind: "owner", owner, players: snap.players });
+        setStep({ kind: "owner", owner, players: snap.players, mode: snap.mode });
         return;
       }
+      // Your card goes with you into the game, so choose it first (not for a game you're already in).
+      if (snap && !snap.you && !(await cardFor(snap.mode))) return;
       onJoined(await games.join(typed, name));
     } catch (e) {
       // Full or started: offer to take over a seat instead.
@@ -150,8 +154,12 @@ export function JoinGame({ open, name, initialCode = "", onClose, onJoined }: Pr
     }
   }
 
+  /** A real-cards game doesn't use a card; any other asks for one if the player has none. */
+  const cardFor = (mode: GameMode) => (mode === "cards" ? Promise.resolve(true) : askCard());
+
   /** In the lobby: not the owner after all, so take a new place. */
   async function joinAsNew() {
+    if (step.kind === "owner" && !(await cardFor(step.mode))) return;
     setBusy(true);
     setError(null);
     try {
@@ -262,13 +270,15 @@ export function JoinGame({ open, name, initialCode = "", onClose, onJoined }: Pr
             placeholder="K7PM-3QXT"
             value={code}
             onChange={(e) => {
-              setCode(e.target.value.toUpperCase());
+              // Space before the code (from a copy and paste) is dropped before the code is cut to
+              // length, so it can't push the last letter off the end. This is why the field has no maxLength.
+              setCode(e.target.value.trimStart().toUpperCase().slice(0, 9));
               setStep({ kind: "code" });
               setError(null);
             }}
             autoFocus
             autoComplete="off"
-            slotProps={{ htmlInput: { autoCapitalize: "characters", spellCheck: false, maxLength: 9 } }}
+            slotProps={{ htmlInput: { autoCapitalize: "characters", spellCheck: false } }}
           />
           {step.kind === "pick" && (
             <>

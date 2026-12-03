@@ -434,9 +434,20 @@ so a change (a new EPBot version, a card-play change) is judged by numbers, not 
   side facing the weak hand, in IMPs against par (both sides bidding perfectly). Par is noisy, so
   it's a trend to watch. The preempting side bids too, so a change that helps both sides can move
   the number either way.
-- **Two tables** (head-to-head, as used to compare our engine with EPBot): not in the harness now
-  there's one engine. The trial's code is in git (commit 670b8a7, `prototypes/epbot/match.ts`) if
-  two engines ever need comparing again.
+- **Two tables** (head-to-head, `npm run bench -- match`): two cards, both bid by EPBot, so only the
+  conventions differ. Each deal of a competitive-style set (usually `all-dev`, 3,000 deals with no
+  filter) is bid at two tables, card A North–South, then East–West, so both cards hold the same
+  cards. Both contracts are played out by our card-play bots, reading the auction by each side's
+  card, and also scored double dummy; IMPs are for card A. The cards are levels (Basic,
+  Intermediate, Advanced: `core/bidding/levels.ts`), in SAYC or 2/1. The play is seeded by the
+  auction, so a board bid the same way at both tables is a push. Measured (3 December 2026): Basic
+  against Advanced, 3,000 boards, −0.11 IMPs a board double dummy, −0.21 played out; SAYC against
+  2/1, 500 boards, −0.08 (no clear difference).
+- **The switch sweep** (`npm run bench -- sweep`): each switch a card can turn off
+  (`core/bidding/conventions.ts`), and standard Blackwood, one at a time against Advanced, two tables,
+  double dummy: how many boards it changes, what it costs, and its worst boards, to read for odd
+  auctions. A switch is offered only after this. The comparison of our
+  old engine with EPBot is in git (commit 670b8a7, `prototypes/epbot/match.ts`).
 
 ### Baselines (28 November 2026, EPBot, SAYC)
 
@@ -464,6 +475,9 @@ npm run bench -- list                                               sets, baseli
 npm run bench -- weak-build <set>                                   deal a competitive set and solve it (once)
 npm run bench -- weak-defence <set> [--card k=v]                    bid every deal, compare with the set's baseline
 npm run bench -- weak-defence-baseline <set> [<run>]                make a defence run the set's baseline
+npm run bench -- match <weak set> --a basic --b advanced             head-to-head, two tables, played out [--boards N --dd-only --top 10]
+npm run bench -- match <weak set> --a advanced --b advanced --b-system 21GF   SAYC against 2/1 (--a-system too)
+npm run bench -- sweep <weak set> [--boards 500 --system SAYC --worst 1]      each switch off against Advanced, double dummy
 ```
 
 A run is named by its id, or `latest` or `baseline` (with `--set` when there's more than one set).

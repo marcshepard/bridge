@@ -4,14 +4,19 @@
 // as it comes (SAYC_DEFAULTS).
 //
 // Bidding choices map onto EPBot's conventions (epbotCard): the defaults are EPBot's own for the
-// system, so an unchanged card sends no conventions at all. Everything else EPBot plays is listed
-// on the Bidding system page as it comes (BiddingEngine.conventions). Leads and signals are ours.
+// system, so an unchanged card sends no conventions at all. Conventions beyond the choices can be
+// switched off one at a time (`conventions`, the switches in conventions.ts); everything else EPBot
+// plays is listed on the Bidding system page as it comes (BiddingEngine.conventions). Leads and
+// signals are ours. Levels (Basic, Intermediate, Advanced) are cards made from these: levels.ts.
+
+import { cleanConventions, epbotConventions } from "./conventions";
 
 /** SAYC, or 2/1 game forcing (EPBot's names: SAYC and 21GF). */
 export type SystemName = "SAYC" | "21GF";
 export type OneNtRange = "15-17" | "14-16" | "13-15" | "12-14";
 export type ThreeNtOpening = "balanced" | "gambling";
-export type BlackwoodStyle = "rkc0314" | "rkc1430";
+/** Standard (aces only) or Roman Key Card, 0314 or 1430. */
+export type BlackwoodStyle = "standard" | "rkc0314" | "rkc1430";
 /** Over their 1NT: Multi-Landy (2♣ both majors, 2♦ one major), Landy (2♣ both majors), Cappelletti, or natural. */
 export type DefenceToNt = "multiLandy" | "landy" | "cappelletti" | "natural";
 /** From AK, lead the ace or the king. */
@@ -49,6 +54,8 @@ export interface SystemSettings {
   lengthLeads: LengthLeads;
   attitude: SignalStyle;
   count: SignalStyle;
+  /** Switches the card turns off, by id (conventions.ts); a switch not listed is on. */
+  conventions: Record<string, boolean>;
 }
 
 /** EPBot's own card for each system, as it comes, with our leads and signals. */
@@ -74,6 +81,7 @@ const BASE: Omit<SystemSettings, "system"> = {
   lengthLeads: "fourth",
   attitude: "standard",
   count: "standard",
+  conventions: {},
 };
 
 export const SAYC_DEFAULTS: SystemSettings = { system: "SAYC", ...BASE };
@@ -123,7 +131,8 @@ const CONVENTIONS: { [K in keyof SystemSettings]?: SystemSettings[K] extends boo
   unusualNt: ["Unusual 2NT"],
   // Natural is all three off: EPBot has no convention of that name.
   defenceToNt: { multiLandy: ["Multi-Landy"], landy: ["Landy"], cappelletti: ["Cappelletti"], natural: [] },
-  blackwood: { rkc0314: ["Blackwood 0314"], rkc1430: ["Blackwood 1430"] },
+  // Standard Blackwood is EPBot's 0123 counting aces only (checked against EPBot, December 2026).
+  blackwood: { standard: ["Blackwood 0123", "Blackwood without K and Q"], rkc0314: ["Blackwood 0314"], rkc1430: ["Blackwood 1430"] },
   gerber: ["Gerber"],
 };
 
@@ -145,7 +154,7 @@ export function epbotCard(s: SystemSettings): EpbotCard {
       for (const [option, names] of Object.entries(map)) for (const name of names) conventions[name] = option === s[key];
     }
   }
-  return { system: EPBOT_SYSTEM[s.system], conventions };
+  return { system: EPBOT_SYSTEM[s.system], conventions: { ...conventions, ...epbotConventions(s.conventions) } };
 }
 
 // ---- The Bidding system page --------------------------------------------------------------------------
@@ -220,7 +229,7 @@ export const SETTING_FIELDS: SettingField[] = [
 
   toggle("michaels", "Competition", "Michaels cuebid", "Bidding their suit at the two level: over a minor, both majors; over a major, the other major and a minor."),
   toggle("unusualNt", "Competition", "Unusual 2NT", "A jump to 2NT over their opening shows five-five in the two lowest unbid suits."),
-  choice("defenceToNt", "Competition", "Over their 1NT", [["multiLandy", "Multi-Landy"], ["landy", "Landy"], ["cappelletti", "Cappelletti"], ["natural", "Natural"]], (s) =>
+  choice("defenceToNt", "Competition", "Over their 1NT", [["natural", "Natural"], ["multiLandy", "Multi-Landy"], ["landy", "Landy"], ["cappelletti", "Cappelletti"]], (s) =>
     s.defenceToNt === "multiLandy"
       ? "2♣ shows both majors; 2♦ one major; 2♥ and 2♠ hearts or spades with a minor; double for penalties."
       : s.defenceToNt === "landy"
@@ -230,8 +239,10 @@ export const SETTING_FIELDS: SettingField[] = [
           : "Every suit bid is natural: a good suit of its own. There's no bid for two-suited hands; double for penalties.",
   ),
 
-  choice("blackwood", "Slams", "Blackwood", [["rkc0314", "Roman Key Card 0314"], ["rkc1430", "Roman Key Card 1430"]], (s) =>
-    `4NT asks for key cards: the four aces and the king of trumps. 5♣ ${s.blackwood === "rkc1430" ? "1 or 4" : "0 or 3"}, 5♦ ${s.blackwood === "rkc1430" ? "0 or 3" : "1 or 4"}, 5♥ two without the trump queen, 5♠ two with it.`,
+  choice("blackwood", "Slams", "Blackwood", [["standard", "Standard"], ["rkc1430", "Roman Key Card 1430"], ["rkc0314", "Roman Key Card 0314"]], (s) =>
+    s.blackwood === "standard"
+      ? "4NT asks how many aces partner holds: 5♣ none or all four, 5♦ one, 5♥ two, 5♠ three."
+      : `4NT asks for key cards: the four aces and the king of trumps. 5♣ ${s.blackwood === "rkc1430" ? "1 or 4" : "0 or 3"}, 5♦ ${s.blackwood === "rkc1430" ? "0 or 3" : "1 or 4"}, 5♥ two without the trump queen, 5♠ two with it.`,
   ),
 
   choice("leadFromAk", "Leads and signals", "Lead from AK", [["A", "Ace"], ["K", "King"]]),
@@ -263,7 +274,7 @@ export function fieldValue(f: SettingField, s: SystemSettings): string {
 export function parseSystemSettings(raw: unknown): SystemSettings {
   if (!raw || typeof raw !== "object") return { ...SAYC_DEFAULTS };
   const r = raw as Record<string, unknown>;
-  let s: SystemSettings = { ...defaultsFor(r.system === "21GF" ? "21GF" : "SAYC") };
+  let s: SystemSettings = { ...defaultsFor(r.system === "21GF" ? "21GF" : "SAYC"), conventions: cleanConventions(r.conventions) };
   for (const f of SETTING_FIELDS) {
     const v = r[f.key];
     if (f.kind === "toggle" && typeof v === "boolean") s = { ...s, [f.key]: v };
@@ -273,7 +284,8 @@ export function parseSystemSettings(raw: unknown): SystemSettings {
 }
 
 /** Is a card its system as it comes? */
-export const isDefault = (s: SystemSettings) => SETTING_FIELDS.every((f) => fieldValue(f, s) === fieldValue(f, defaultsFor(s.system)));
+export const isDefault = (s: SystemSettings) =>
+  SETTING_FIELDS.every((f) => fieldValue(f, s) === fieldValue(f, defaultsFor(s.system))) && Object.keys(cleanConventions(s.conventions)).length === 0;
 
 /** One line on the settings page (read-only views). */
 export interface SettingLine {

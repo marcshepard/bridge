@@ -23,6 +23,9 @@ interface Props {
   onJoin: () => void;
   onPractice: () => void;
   onHelp: () => void;
+  /** Your bidding card in a few words ("SAYC · Basic + 2 changes"), or null if none is saved yet; and opening it. */
+  card: string | null;
+  onCard: () => void;
   /** Something to tell you on arrival, e.g. "That game was cancelled". */
   notice?: string | null;
   /** The game you're in (your current game), to go back to or put aside. */
@@ -79,7 +82,7 @@ function LastGameNote({ game }: { game: NonNullable<Props["lastGame"]> }) {
   );
 }
 
-export function Home({ name, onName, onStart, onJoin, onPractice, onHelp, notice, lastGame }: Props) {
+export function Home({ name, onName, onStart, onJoin, onPractice, onHelp, card, onCard, notice, lastGame }: Props) {
   const [editing, setEditing] = useState(!name);
   const [draft, setDraft] = useState(name);
   const clean = draft.trim().replace(/\s+/g, " ");
@@ -142,10 +145,16 @@ export function Home({ name, onName, onStart, onJoin, onPractice, onHelp, notice
         </Stack>
       ) : (
         <>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 3 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 1.5 }}>
             <Typography>Playing as</Typography>
             <EditButton ariaLabel={`Playing as ${name}. Change your name`} onClick={() => setEditing(true)}>
               {name}
+            </EditButton>
+          </Stack>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", mb: 3 }}>
+            <Typography>Bidding card</Typography>
+            <EditButton ariaLabel={card ? `Bidding card: ${card}. Change your card` : "Bidding card: not configured. Choose your card"} onClick={onCard}>
+              {card ?? "Not configured"}
             </EditButton>
           </Stack>
           <Stack spacing={1.5}>

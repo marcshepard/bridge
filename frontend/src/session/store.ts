@@ -180,6 +180,8 @@ export interface ProfileStore {
    * fixed there once the game starts.
    */
   biddingSystem(): SystemSettings;
+  /** Has the player chosen a card on this device (or played by one before)? Until then it's Basic SAYC. */
+  hasBiddingSystem(): boolean;
   setBiddingSystem(system: SystemSettings): void;
   /** Bids need confirming (pick, then Submit). On unless turned off. */
   confirmBids(): boolean;

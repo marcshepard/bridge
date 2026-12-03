@@ -316,15 +316,33 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           refuses it if it could fail; when the rest of the tricks are surely its side's, a bot claims.
         </li>
         <li>
-          <strong>Your bidding system:</strong> tap your initial at the top right, then <strong>Bidding system</strong> (or{" "}
+          <strong>Your bidding system:</strong> tap your card beside <strong>Bidding card</strong> on the first screen, or
+          your initial at the top right, then <strong>Bidding system</strong> (or{" "}
           <strong>Configure bidding system</strong> when you start a practice),
-          to choose SAYC or 2/1 and set its choices the way you play them: your 1NT range, weak twos, Roman Key Card
-          0314 or 1430, and so on. <strong>Also played</strong> lists everything else the bots play. Your bot partner bids the same, and your bids are compared with it in the
-          review. Your choices are kept on this device and go with you into each game you start or join; a game keeps
-          the card it started with. Each side bids by one card: the owner's on the owner's side, otherwise the first
-          player's to join that side. So if your partner's card is used, your bids are read by theirs. To see whose
+          to choose SAYC or 2/1 and the conventions you play. The first time you practise, or start or join a game
+          that isn't played with real cards, you're asked <strong>How do you play?</strong>: pick SAYC or 2/1, and
+          Basic, Intermediate or Advanced, then <strong>Save and continue</strong>. Until then the first screen
+          says your bidding card is <strong>Not configured</strong> (tap it to choose one), and you bid by SAYC
+          Basic. If you're not sure, keep SAYC and <strong>Basic</strong>: what most players learn first
+          (Stayman, transfers, weak twos, standard Blackwood). The line at the top sums your card
+          up, for example "SAYC · Basic + 2 changes"; tap it to see what that means. Dots beside each convention's switch show its
+          level: ● Basic, ●● Intermediate, ●●● Advanced (everything the bots know). <strong>My card</strong> lists
+          what you play; <strong>Add more</strong> lists the rest, the next level's first, so when you learn one, say
+          Jacoby 2NT, you turn it on there. Tap a convention's name for a short note on what it means. <strong>Start over from a
+          level</strong>, at the bottom, resets the card to Basic, Intermediate or Advanced, and tells you what it
+          would change first. <strong>Also played</strong> lists what the bots always play. Your bot partner bids by
+          your card, and your bids are compared with it in the review. Your card is kept on this device and goes with you into each game you start or join; a game keeps
+          the card it started with, so a change applies from your next game (the page warns you while you're in one). Each side bids by one card: the owner's on the owner's side, otherwise the first
+          player's to join that side. So if your partner's card is used, your bids are read by theirs: when the game
+          starts, if your card differs from it, a note at the bottom says so; tap its ? to see their card. During
+          that game the Bidding system page opens on their card, read-only, in a tab of its own; your own
+          card is in the next tab, where you can still change it for your next game. The lobby shows
+          the card you brought. To see whose
           card each side bids by, open the bidding review after a board and tap <strong>bot's evaluation</strong>.
-          Bots with nobody on their side bid SAYC as it comes.
+          In the review, a conventional bid of your side's says which convention it comes from ("From Jacoby
+          2NT, on your card"); if you don't play it, tap <strong>Don't play this? Turn it off</strong> to go
+          straight to it on your card.
+          Bots with nobody on their side bid by the card of whoever started the game.
         </li>
         <li>
           After the board, the tabs under the result have the reviews: <strong>Bidding</strong> goes through the

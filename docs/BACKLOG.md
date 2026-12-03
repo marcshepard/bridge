@@ -69,6 +69,14 @@ takes the most tricks, so overtricks matter as at matchpoints. At IMPs, making t
 beating it) matters far more than an overtrick. Score each card's tricks by the game's scoring
 instead, in both the bots' play and the review.
 
+## Bidding card: what's left
+
+The card's levels, page, "How do you play?", the card line, the partner notice and the review's
+"Turn it off" are built (DESIGN.md, "Bidding systems"; the measurements are in BOT.md). Left:
+
+- **A device without storage** (where the card can't be kept) is asked "How do you play?" once a
+  visit; the plan was not to ask there, and to use Basic.
+
 ## Bidding with EPBot: what's left
 
 The bots bid with EPBot ([BOT.md](BOT.md), "Bidding: EPBot"). We can't change its bidding, so what's
@@ -78,8 +86,6 @@ left is around it:
   and a few labels are cryptic ("10+ HCP if fit or 6+; 12+ F", "1M-3M inviting"). We decided
   against a table of our own words for his (fragile; BOT.md, "Explaining a call"), so this is one
   to raise with Edward.
-- **More choices on the settings page.** Only the common ones are editable; any of the rest EPBot
-  plays could become a choice when someone asks (a name in `CONVENTIONS` in `core/bidding/system.ts`).
 - **Matchpoints.** The bots weigh close calls in IMPs everywhere. EPBot can use matchpoints; pass the
   game's scoring once games say which they are.
 - **Bids we think wrong** go to Edward, with the deal and the auction (the Issues tab of

@@ -172,16 +172,26 @@ export function tally(session: Session, game: Game): Tally {
 
 /**
  * The card each side bids by: the owner's for the owner's side, otherwise the first person on that
- * side (by place) who sent one; SAYC as it comes when nobody did (a side of bots, say). A bot
- * partner therefore bids its person's card, and bot opponents bid plain SAYC.
+ * side to join (by place) who sent one. A side of bots bids by the owner's card, so a newcomer's bot
+ * opponents play the conventions they know; SAYC as it comes only when the owner sent none. A bot
+ * partner therefore bids its person's card.
  */
 export function tableSystems(players: CardPlayer[]): TableSystems {
-  return { NS: cardHolder(players, "NS")?.system ?? SAYC_DEFAULTS, EW: cardHolder(players, "EW")?.system ?? SAYC_DEFAULTS };
+  return { NS: sideCardHolder(players, "NS")?.system ?? SAYC_DEFAULTS, EW: sideCardHolder(players, "EW")?.system ?? SAYC_DEFAULTS };
 }
 
 /** Whose card each side bids by (see `tableSystems`): their name, or null for SAYC as it comes. */
 export function tableSystemHolders(players: Array<CardPlayer & { name: string }>): Record<"NS" | "EW", string | null> {
-  return { NS: cardHolder(players, "NS")?.name ?? null, EW: cardHolder(players, "EW")?.name ?? null };
+  return { NS: sideCardHolder(players, "NS")?.name ?? null, EW: sideCardHolder(players, "EW")?.name ?? null };
+}
+
+/** The person whose card a side bids by: someone on the side, else (a side of bots) the owner. */
+export function sideCardHolder<P extends CardPlayer>(players: P[], side: "NS" | "EW"): (P & { system: SystemSettings }) | undefined {
+  const onSide = cardHolder(players, side);
+  if (onSide) return onSide;
+  const people = players.filter((p) => !!p.seat && !p.isBot && directionOf(p.seat) === side);
+  if (people.length > 0) return undefined; // people on the side, none with a card: SAYC as it comes
+  return players.find((p): p is P & { system: SystemSettings } => p.isCreator && !p.isBot && !!p.system);
 }
 
 type CardPlayer = { seat: Seat | null; isBot: boolean; isCreator: boolean; slot: number; system: SystemSettings | null };

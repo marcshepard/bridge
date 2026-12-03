@@ -8,6 +8,7 @@
 import { Alert, Button, Container, Typography } from "@mui/material";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Seat, type TableResult, SEATS, directionOf } from "../../core/types";
+import type { SystemSettings } from "../../core/bidding/system";
 import {
   toStored,
   compareSessionBoard,
@@ -33,6 +34,7 @@ import type { NoticeMessage } from "../controls/Notice";
 import { toneOf } from "../controls/ScoreChip";
 import { SheetDialog } from "../controls/SheetDialog";
 import { formatMargin, isAway } from "../labels";
+import { PARTNER_CARD_NOTICE, sideCardNotice } from "../cardWords";
 import { EnterResultDialog, type EntryStep } from "./EnterResult";
 import { PlayBoard } from "./PlayBoard";
 
@@ -60,9 +62,14 @@ interface Props {
   onNotice: (notice: NoticeMessage) => void;
   /** The owner carried on in a new game with new partners: go to it (its join code). */
   onContinued: (code: string) => void;
+  /** Your own card (not this game's, which is fixed), and opening it at a convention to turn it off. */
+  myCard: SystemSettings;
+  /** Open the Bidding system page (your partner's card first, when your side bids by it). */
+  onCard: () => void;
+  onTurnOff: (id: string) => void;
 }
 
-export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCalled, onPlayed, onClaim, onNotice, onContinued }: Props) {
+export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCalled, onPlayed, onClaim, onNotice, onContinued, myCard, onCard, onTurnOff }: Props) {
   const session = useMemo(
     () => sessionFromShared(game, seat, snapshot.startBoard, snapshot.results),
     [game, seat, snapshot.startBoard, snapshot.results],
@@ -123,6 +130,23 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
   useEffect(() => {
     if (ending !== null && ending !== tableBoard) setEnding(null);
   }, [tableBoard]);
+
+  // When the game starts, tell a player whose side bids by their partner's card, if theirs differs:
+  // the bots, hints and the review read their bids by their partner's. Only before any board has a
+  // result, so it's said once at the start rather than every time the game is opened. (An online
+  // board has a row in `results` from its first call, with no tricks yet: that doesn't count.)
+  useEffect(() => {
+    const started = snapshot.results.some((r) => r.tricks !== null);
+    const notice = started ? null : sideCardNotice(snapshot);
+    if (!notice) return;
+    onNotice({
+      key: PARTNER_CARD_NOTICE + snapshot.code,
+      text: notice.text,
+      severity: "warning",
+      persistent: true,
+      action: { label: `See ${notice.holder}'s card`, onClick: onCard, help: true },
+    });
+  }, [snapshot.code]); // once a game
 
   // Tell everyone else when the owner corrects a board the table has moved on from: it changes
   // the tally.
@@ -348,7 +372,7 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
         scoring={scoring}
         review={
           !bidding && calls.length > 0 && isAuctionOver(calls) && (practice || comparison)
-            ? { calls, bots, systems, inline: practice || practicePlay, onSystem: () => setCardsOpen(true) }
+            ? { calls, bots, systems, inline: practice || practicePlay, onSystem: () => setCardsOpen(true), myCard, onTurnOff }
             : null
         }
         playReview={

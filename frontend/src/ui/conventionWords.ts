@@ -26,8 +26,8 @@ export const CONVENTION_WORDS: Record<string, ConventionWords> = {
   },
   "1N-2S transfer to clubs": {
     group: "Notrump openings",
-    label: "Transfer to clubs (1NT–2♠)",
-    words: "Over 1NT, 2♠ asks opener to bid 3♣: a long club suit, usually to play there with a weak hand.",
+    label: "Minor-suit transfers over 1NT",
+    words: "Over 1NT, 2♠ asks opener to bid 3♣ and 3♣ asks for 3♦: a long minor, usually to play there with a weak hand.",
   },
   "1N-3C transfer to diamonds": {
     group: "Notrump openings",

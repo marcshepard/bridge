@@ -707,6 +707,14 @@ describe("bidding systems", () => {
     expect(players[2]!.system).toBeNull();
   });
 
+  it("keeps a card's switches, dropping any it doesn't know", async () => {
+    const card = { blackwood: "standard", conventions: { Texas: false, SMOLEN: false, "Polish two suiters": false, Namyats: "off" } };
+    const created = await api<JoinedResponse>("POST", "/events", { name: "Marc", game, startBoard: 1, mode: "devices", system: card });
+    const players = (await api<EventSnapshot>("GET", `/events/${created.json.code}`)).json.players;
+    expect(players[0]!.system).toMatchObject({ blackwood: "standard", conventions: { Texas: false, SMOLEN: false } });
+    expect(Object.keys(players[0]!.system!.conventions)).toEqual(["Texas", "SMOLEN"]);
+  });
+
   it("gives practice your card, and the bots none", async () => {
     const me = (await api<JoinedResponse>("POST", "/events/practice", { name: "Marc", game, startBoard: 1, system: { weakTwos: false } })).json;
     const players = (await api<EventSnapshot>("GET", `/events/${me.code}`)).json.players;

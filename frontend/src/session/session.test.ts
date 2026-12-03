@@ -126,10 +126,19 @@ describe("tableSystems", () => {
     system: o.system ?? null,
   });
 
-  it("gives your side your card, and a side of bots SAYC as it comes", () => {
+  it("gives your side your card, and a side of bots the owner's", () => {
     const t = tableSystems([player(1, "S", { isCreator: true, system: mine }), player(2, "W", { isBot: true }), player(3, "N", { isBot: true }), player(4, "E", { isBot: true })]);
     expect(t.NS).toEqual(mine);
-    expect(t.EW).toEqual(SAYC_DEFAULTS);
+    expect(t.EW).toEqual(mine);
+    // An owner without a card (a game from before cards): SAYC as it comes.
+    expect(tableSystems([player(1, "S", { isCreator: true }), player(2, "W", { isBot: true }), player(4, "E", { isBot: true })]).EW).toEqual(SAYC_DEFAULTS);
+  });
+
+  it("gives a side of bots the owner's card even when the owner's side bids by nobody's", () => {
+    const other = { ...SAYC_DEFAULTS, weakTwos: false };
+    // Two people North–South (Bob joined first, the owner Ann is East); West is a bot: East–West bid Ann's.
+    const t = tableSystems([player(1, "E", { isCreator: true, system: mine }), player(2, "N", { system: other }), player(3, "S", { system: SAYC_DEFAULTS }), player(4, "W", { isBot: true })]);
+    expect(t).toEqual({ NS: other, EW: mine });
   });
 
   it("names whose card each side bids by: the owner's, else the first to join", () => {
@@ -142,6 +151,8 @@ describe("tableSystems", () => {
     ]);
     expect(h).toEqual({ NS: "Ann", EW: "Dan" });
     expect(tableSystemHolders([named("Bot", player(2, "W", { isBot: true }))]).EW).toBeNull();
+    // A side of bots bids by the owner's card.
+    expect(tableSystemHolders([named("Ann", player(1, "S", { isCreator: true, system: mine })), named("Bot", player(2, "W", { isBot: true }))]).EW).toBe("Ann");
   });
 
   it("prefers the owner's card on their side, then the first person by place", () => {

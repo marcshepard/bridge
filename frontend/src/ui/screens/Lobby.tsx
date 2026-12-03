@@ -25,6 +25,7 @@ import { SheetDialog } from "../controls/SheetDialog";
 import { GameModeHelp } from "../components/GameModeHelp";
 import { PlayerName } from "../controls/PlayerName";
 import { formatJoinCode, isAway } from "../labels";
+import { cardWords } from "../cardWords";
 
 const PLACES = 4;
 
@@ -422,6 +423,7 @@ export function Lobby({ snapshot, onDone, onJoinNext }: Props) {
   }
 
   const full = snapshot.players.length === PLACES;
+  const myCard = snapshot.players.find((p) => p.slot === you?.slot)?.system ?? null;
   const creator = snapshot.players.find((p) => p.isCreator);
   const waitingFor = PLACES - snapshot.players.length;
   const ownsCardsGame = !!you?.isCreator && snapshot.mode === "cards";
@@ -447,6 +449,15 @@ export function Lobby({ snapshot, onDone, onJoinNext }: Props) {
         </Box>
         <GameModeHelp />
       </Typography>
+      {/* The card you brought, fixed from when you joined (not for real cards, which don't use one). */}
+      {snapshot.mode !== "cards" && myCard && (
+        <Typography color="text.secondary" sx={{ mb: 1.5 }}>
+          Your bidding card:{" "}
+          <Box component="span" sx={{ color: "text.primary", fontWeight: "fontWeightMedium" }}>
+            {cardWords(myCard)}
+          </Box>
+        </Typography>
+      )}
       <ShareCode code={snapshot.code} />
 
       <Section title="Players" id="players" tight>

@@ -17,7 +17,7 @@ import type { Call } from "../../core/auction";
 import type { Card, Claim } from "../../core/play";
 import { type Contract, type Seat, SEATS, SEAT_NAMES, directionOf } from "../../core/types";
 import type { Board } from "../../providers/types";
-import type { TableSystems } from "../../core/bidding/system";
+import type { SystemSettings, TableSystems } from "../../core/bidding/system";
 import { BiddingReview } from "../components/BiddingReview";
 import { PlayReview } from "../components/PlayReview";
 import { BoardHeader } from "../components/BoardHeader";
@@ -95,6 +95,9 @@ interface Props {
     systems: TableSystems;
     inline: boolean;
     onSystem: () => void;
+    /** Your own card, and opening it at a convention to turn it off. */
+    myCard: SystemSettings;
+    onTurnOff: (id: string) => void;
   } | null;
   /**
    * The board's cards, once its play on the devices is over, for the play review (a tab on the
@@ -264,7 +267,7 @@ export function PlayBoard(p: Props) {
     return <Compass me={seat} bottom="S" seats={seats} label="All four hands" />;
   };
   const biddingReview = p.review && (
-    <BiddingReview board={board} calls={p.review.calls} seat={seat} names={p.names} bots={p.review.bots} systems={p.review.systems} onSystem={p.review.onSystem} />
+    <BiddingReview board={board} calls={p.review.calls} seat={seat} names={p.names} bots={p.review.bots} systems={p.review.systems} onSystem={p.review.onSystem} myCard={p.review.myCard} onTurnOff={p.review.onTurnOff} />
   );
   /**
    * Under the result: the bidding review with the four hands under it (you want both together), and

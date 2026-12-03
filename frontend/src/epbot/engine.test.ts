@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { type Call, parseCall } from "../core/auction";
 import type { BiddingEngine } from "../core/bidding/engine";
 import { CHOSEN_CONVENTIONS, SAYC_DEFAULTS, TWO_OVER_ONE_DEFAULTS, epbotCard, parseSystemSettings } from "../core/bidding/system";
+import { SWITCHES } from "../core/bidding/conventions";
+import { conventionOf } from "../core/bidding/conventionOf";
 import { parseHand, parsePbnDeal } from "../core/deal";
 import type { Seat } from "../core/types";
 import { epbotFromDisk } from "./node";
@@ -92,7 +94,55 @@ describe("EPBot", () => {
 describe("settings for EPBot", () => {
   it("sends only the choices that differ, a choice's other options off", () => {
     const c = epbotCard({ ...SAYC_DEFAULTS, blackwood: "rkc1430", splinters: false });
-    expect(c).toEqual({ system: 1, conventions: { "Blackwood 0314": false, "Blackwood 1430": true, Splinter: false } });
+    expect(c).toEqual({
+      system: 1,
+      conventions: { "Blackwood 0123": false, "Blackwood without K and Q": false, "Blackwood 0314": false, "Blackwood 1430": true, Splinter: false },
+    });
+  });
+
+  it("sends a card's switches by every EPBot name behind them", () => {
+    const c = epbotCard({ ...SAYC_DEFAULTS, conventions: { Texas: false, "1N-2S transfer to clubs": false } });
+    expect(c.conventions).toEqual({ Texas: false, "1N-2S transfer to clubs": false, "1N-3C transfer to diamonds": false });
+  });
+
+  it("knows every switch, each on in both systems as they come", () => {
+    for (const system of ["SAYC", "21GF"] as const) {
+      const on = new Map(epbot.conventions(system).map((c) => [c.name, c.on]));
+      for (const s of SWITCHES) for (const name of s.names) expect(on.get(name), `${system} ${name}`).toBe(true);
+    }
+  });
+
+  it("reads a call differently with its switch off: a 4NT opening, and a double under DOPI", () => {
+    // Too rare in the harness's deal sets to show up there (docs/BOT.md), so checked by hand.
+    const deal = { dealer: "N" as const, vul: "None" as const };
+    const meaning = (id: string | null, auction: string) => {
+      const card = id ? { ...SAYC_DEFAULTS, conventions: { [id]: false } } : SAYC_DEFAULTS;
+      const all = calls(auction);
+      return epbot.read(parseHand("432.432.5432.432"), "E", deal, all, { NS: card, EW: card }).calls[all.length - 1]!.meaning;
+    };
+    expect(meaning(null, "4NT")).toMatch(/4NT opening/);
+    expect(meaning("4NT opening", "4NT")).not.toMatch(/4NT opening/);
+    expect(meaning(null, "1S PASS 3S PASS 4NT 5C X")).not.toBe(meaning("DOPI", "1S PASS 3S PASS 4NT 5C X"));
+  });
+
+  it("names the convention on the card a call comes from, and none for a natural call", () => {
+    const deal = { dealer: "N" as const, vul: "None" as const };
+    const of = (auction: string, i: number) =>
+      conventionOf(epbot, parseHand("432.432.5432.432"), "E", deal, calls(auction), i, both, "NS");
+    expect(of("1S PASS 2NT", 2)).toBe("jacoby2Nt");
+    expect(of("1NT PASS 4H", 2)).toBe("Texas");
+    expect(of("1S PASS 2S", 2)).toBeNull();
+  });
+
+  it("answers 4NT by standard Blackwood: aces only, the trump king not counted", () => {
+    // 1♠–3♠–4NT. South has one ace and the trump king: 5♦ (one ace), where key cards would say two.
+    const deal = { dealer: "N" as const, vul: "None" as const };
+    const hand = { S: "KQ54", H: "A43", D: "876", C: "Q32" };
+    const auction = [
+      { kind: "bid", level: 1, strain: "S" }, { kind: "pass" }, { kind: "bid", level: 3, strain: "S" }, { kind: "pass" }, { kind: "bid", level: 4, strain: "NT" }, { kind: "pass" },
+    ] as const;
+    expect(epbot.bid(hand, "S", deal, [...auction], { ...SAYC_DEFAULTS, blackwood: "standard" }).call).toEqual({ kind: "bid", level: 5, strain: "D" });
+    expect(epbot.bid(hand, "S", deal, [...auction], SAYC_DEFAULTS).call).toEqual({ kind: "bid", level: 5, strain: "S" });
   });
 
   it("plays natural overcalls of their 1NT as all three conventions off", () => {

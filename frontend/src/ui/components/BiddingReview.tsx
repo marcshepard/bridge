@@ -11,11 +11,13 @@ import { useMemo, useState } from "react";
 import { type Call, callName } from "../../core/auction";
 import type { ReadCall, ReviewedCall } from "../../core/bidding/engine";
 import { type CallWords, explainCall, isJudgment, judgmentWords, oneLine, shownWords } from "../../core/bidding/explain";
-import type { TableSystems } from "../../core/bidding/system";
-import { type Seat, SEATS, SEAT_NAMES } from "../../core/types";
+import { conventionOf, playsConvention } from "../../core/bidding/conventionOf";
+import type { SystemSettings, TableSystems } from "../../core/bidding/system";
+import { type Seat, SEATS, SEAT_NAMES, directionOf } from "../../core/types";
 import type { Board } from "../../providers/types";
 import { CallText, SuitString } from "../controls/BridgeText";
 import { SheetDialog } from "../controls/SheetDialog";
+import { conventionLabel } from "../cardWords";
 import { seatWithRelation } from "../labels";
 import { useBiddingEngine } from "../useBiddingEngine";
 import { AuctionTable, type CallMark, MarkLegend } from "./Auction";
@@ -32,6 +34,9 @@ interface Props {
   systems: TableSystems;
   /** Open the bidding system page. */
   onSystem?: () => void;
+  /** Your own card, and opening it at a convention to turn it off: for a call of your side's that comes from one. */
+  myCard?: SystemSettings;
+  onTurnOff?: (id: string) => void;
   /**
    * During the play: what each bid means and what the bidding had shown, nothing more. No marks and
    * no comparisons, which would give away the hands nobody can see yet.
@@ -53,7 +58,7 @@ export function useReviewedAuction(board: Board, calls: Call[], systems: TableSy
   return { review, failed };
 }
 
-export function BiddingReview({ board, calls, seat, names, bots, systems, onSystem, meaningsOnly = false }: Props) {
+export function BiddingReview({ board, calls, seat, names, bots, systems, onSystem, myCard, onTurnOff, meaningsOnly = false }: Props) {
   const { review, failed } = useReviewedAuction(board, calls, systems);
   const [open, setOpen] = useState<number | null>(null);
   const isBot = (s: Seat) => bots.includes(s);
@@ -103,6 +108,9 @@ export function BiddingReview({ board, calls, seat, names, bots, systems, onSyst
           names={names}
           isMine={!meaningsOnly && mine(review[open])}
           showWhy={!meaningsOnly}
+          convention={
+            !meaningsOnly && directionOf(review[open].seat) === directionOf(seat) ? { board, calls, systems, myCard, onTurnOff } : undefined
+          }
           onPrev={open > 0 ? () => setOpen(open - 1) : undefined}
           onNext={open < review.length - 1 ? () => setOpen(open + 1) : undefined}
           onClose={() => setOpen(null)}
@@ -179,6 +187,7 @@ function CallDialog({
   names,
   isMine,
   showWhy,
+  convention,
   onPrev,
   onNext,
   onClose,
@@ -190,6 +199,8 @@ function CallDialog({
   isMine: boolean;
   /** Why a judgment call was made, from the bot's view of the hand: only once every hand is known. */
   showWhy: boolean;
+  /** For a call of your side's: what's needed to name its convention and offer to turn it off. */
+  convention?: ConventionContext;
   onPrev?: () => void;
   onNext?: () => void;
   onClose: () => void;
@@ -228,6 +239,7 @@ function CallDialog({
               <SuitString text={why} />
             </Typography>
           )}
+          {convention && r.made.alert && <FromConvention key={i} i={i} me={me} {...convention} />}
         </Box>
 
         {isMine && <BotVerdict review={review} i={i} />}
@@ -235,6 +247,44 @@ function CallDialog({
         <ShownBefore r={r} me={me} />
       </Stack>
     </SheetDialog>
+  );
+}
+
+type ConventionContext = {
+  board: Board;
+  calls: Call[];
+  systems: TableSystems;
+  myCard?: SystemSettings;
+  onTurnOff?: (id: string) => void;
+};
+
+/**
+ * The convention on your side's card an alerted call comes from ("From Jacoby 2NT"), and, if your
+ * own card plays it, a way to turn it off there. Worked out when the call is opened (conventionOf).
+ */
+function FromConvention({ i, me, board, calls, systems, myCard, onTurnOff }: ConventionContext & { i: number; me: Seat }) {
+  const { engine } = useBiddingEngine();
+  const id = useMemo(() => {
+    if (!engine) return null;
+    try {
+      return conventionOf(engine, board.hands[me], me, { dealer: board.dealer, vul: board.vul }, calls, i, systems, directionOf(me));
+    } catch {
+      return null;
+    }
+  }, [engine, board, calls, i, systems, me]);
+  if (!id) return null;
+  const mine = !!myCard && playsConvention(myCard, id);
+  return (
+    <Box sx={{ mt: 1 }}>
+      <Typography variant="body2" color="text.secondary">
+        <SuitString text={`From ${conventionLabel(id)}${mine ? ", on your card" : ""}.`} />
+      </Typography>
+      {mine && onTurnOff && (
+        <Button variant="outlined" sx={{ mt: 1 }} onClick={() => onTurnOff(id)}>
+          Don't play this? Turn it off
+        </Button>
+      )}
+    </Box>
   );
 }
 

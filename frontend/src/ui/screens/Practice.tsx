@@ -6,13 +6,13 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import TuneIcon from "@mui/icons-material/Tune";
 import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { useState } from "react";
-import { type SystemSettings, isDefault } from "../../core/bidding/system";
+import type { SystemSettings } from "../../core/bidding/system";
 import { type GameFileV1, parseGameFile } from "../../providers/gameFile";
 import { fileToGameFile } from "../../providers/importFile";
 import { randomGameFile } from "../../providers/randomGame";
 import type { Game } from "../../providers/types";
 import { games } from "../../services";
-import { cardWords } from "../components/BiddingSystemDialog";
+import { cardWords } from "../cardWords";
 import { GameFileUpload } from "../components/GameFileUpload";
 import { ChoiceGroup } from "../controls/ChoiceGroup";
 import { SheetDialog } from "../controls/SheetDialog";
@@ -136,7 +136,7 @@ export function Practice({ open, name, onClose, onCreated, system, onSystem, con
 
         <Box>
           <Typography variant="subtitle2" component="p" sx={{ mb: 0.5 }}>
-            Bidding system (SAYC)
+            Bidding system
           </Typography>
           <Button
             variant="outlined"
@@ -151,11 +151,9 @@ export function Practice({ open, name, onClose, onCreated, system, onSystem, con
               <Typography variant="subtitle1" component="span" sx={{ display: "block", fontWeight: "fontWeightBold" }}>
                 Configure bidding system
               </Typography>
-              {(system.system !== "SAYC" || !isDefault(system)) && (
-                <Typography variant="caption" component="span" color="text.secondary" sx={{ display: "block" }}>
-                  {cardWords(system)}
-                </Typography>
-              )}
+              <Typography variant="caption" component="span" color="text.secondary" sx={{ display: "block" }}>
+                {cardWords(system)}
+              </Typography>
             </Box>
           </Button>
         </Box>

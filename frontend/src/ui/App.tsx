@@ -15,8 +15,10 @@ import { Screen } from "./controls/Layout";
 import { Notice, type NoticeMessage } from "./controls/Notice";
 import { SheetDialog } from "./controls/SheetDialog";
 import { BiddingSystemDialog } from "./components/BiddingSystemDialog";
+import { PARTNER_CARD_NOTICE, cardNotes, cardWords, partnerCard } from "./cardWords";
 import { GameHistoryDialog } from "./components/GameHistoryDialog";
 import { HelpDialog } from "./components/HelpDialog";
+import { HowDoYouPlayDialog } from "./components/HowDoYouPlayDialog";
 import { InstallBanner } from "./components/InstallBanner";
 import { useInstall } from "./install";
 import { BotHintsContext } from "./botHints";
@@ -254,7 +256,18 @@ export function App() {
   const install = useInstall();
   const [notice, setNotice] = useState<string | null>(null);
   const [systemOpen, setSystemOpen] = useState(false);
+  // A convention to show when the page opens (from the bidding review's "Turn it off").
+  const [systemFocus, setSystemFocus] = useState<string | null>(null);
   const [mySystem, setMySystem] = useState(() => profile.biddingSystem());
+  // "How do you play?": open while this is set; it's told whether a card was chosen, and whether
+  // something follows (practice, a game) or it's just saving the card (from Home's card line).
+  const [cardAsked, setCardAsked] = useState<{ resolve: (chosen: boolean) => void; goesOn: boolean } | null>(null);
+  /** Make sure this device has a bidding card, asking for one the first time; false if the player backed out. */
+  const askCard = useCallback(
+    (goesOn = true): Promise<boolean> =>
+      profile.hasBiddingSystem() ? Promise.resolve(true) : new Promise((resolve) => setCardAsked({ resolve, goesOn })),
+    [],
+  );
   const [confirmBids, setConfirmBids] = useState(() => profile.confirmBids());
   const [leaveError, setLeaveError] = useState<string | null>(null);
 
@@ -283,6 +296,11 @@ export function App() {
   // One notice at a time, for news from the rest of the table (see controls/Notice).
   const [news, setNews] = useState<NoticeMessage | null>(null);
   const onNews = useCallback((text: string) => setNews({ key: Date.now(), text }), []);
+  // The start-of-game notice that your side bids by your partner's card goes once the Bidding system
+  // page is open: its warning at the top says the same, and the page shows the card.
+  useEffect(() => {
+    if (systemOpen) setNews((n) => (n && String(n.key).startsWith(PARTNER_CARD_NOTICE) ? null : n));
+  }, [systemOpen]);
   const [laterRequests, setLaterRequests] = useState<string[]>([]);
 
   const live = useGame(code, onGone, onNews);
@@ -363,8 +381,11 @@ export function App() {
         }}
         onStart={() => setDialog("start")}
         onJoin={() => setDialog("join")}
-        onPractice={() => setDialog("practice")}
+        onPractice={() => void askCard().then((chosen) => chosen && setDialog("practice"))}
         onHelp={() => setDialog("help")}
+        card={profile.hasBiddingSystem() ? cardWords(mySystem) : null}
+        // No card yet: "How do you play?" first, rather than the whole page.
+        onCard={() => (profile.hasBiddingSystem() ? setSystemOpen(true) : void askCard(false))}
         lastGame={
           profile.currentGame()
             ? {
@@ -386,6 +407,12 @@ export function App() {
     page = (
       <Play
         snapshot={snapshot}
+        myCard={mySystem}
+        onCard={() => setSystemOpen(true)}
+        onTurnOff={(id) => {
+          setSystemFocus(id);
+          setSystemOpen(true);
+        }}
         game={game}
         seat={mySeat}
         onSaved={mergeResult}
@@ -468,7 +495,7 @@ export function App() {
         <ConfirmBidsContext.Provider value={confirmBids}>{page}</ConfirmBidsContext.Provider>
       </BotHintsContext.Provider>
 
-      <StartGame open={dialog === "start"} name={name} onClose={() => setDialog(null)} onCreated={enter} />
+      <StartGame open={dialog === "start"} name={name} onClose={() => setDialog(null)} onCreated={enter} askCard={askCard} />
       <Practice
         open={dialog === "practice"}
         name={name}
@@ -485,17 +512,18 @@ export function App() {
       {/* Its own state, so it opens over the practice dialog and closing it goes back there. */}
       <BiddingSystemDialog
         open={systemOpen}
-        onClose={() => setSystemOpen(false)}
+        onClose={() => {
+          setSystemOpen(false);
+          setSystemFocus(null);
+        }}
+        focus={systemFocus}
         system={mySystem}
         onChange={(s) => {
           profile.setBiddingSystem(s);
           setMySystem(profile.biddingSystem());
         }}
-        note={
-          code && snapshot && snapshot.status !== "lobby"
-            ? "Kept on this device. The game you're in keeps the card it started with (see it from a bidding review); changes apply to the next game you start or join."
-            : undefined
-        }
+        notes={code ? cardNotes(snapshot, mySystem) : []}
+        partner={code ? partnerCard(snapshot) : null}
       />
       <JoinGame
         open={dialog === "join"}
@@ -503,6 +531,22 @@ export function App() {
         initialCode={linkCode ?? ""}
         onClose={() => setDialog(null)}
         onJoined={enter}
+        askCard={askCard}
+      />
+      {/* After the dialogs it can open over (starting or joining a game), so it shows on top. */}
+      <HowDoYouPlayDialog
+        open={cardAsked !== null}
+        goesOn={cardAsked?.goesOn ?? true}
+        onDone={(card) => {
+          profile.setBiddingSystem(card);
+          setMySystem(profile.biddingSystem());
+          cardAsked?.resolve(true);
+          setCardAsked(null);
+        }}
+        onClose={() => {
+          cardAsked?.resolve(false);
+          setCardAsked(null);
+        }}
       />
       <HelpDialog open={dialog === "help"} onClose={() => setDialog(null)} />
       <GameHistoryDialog open={dialog === "history"} onClose={() => setDialog(null)} />
