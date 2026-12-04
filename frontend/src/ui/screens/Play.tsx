@@ -8,7 +8,6 @@
 import { Alert, Button, Container, Typography } from "@mui/material";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Seat, type TableResult, SEATS, directionOf } from "../../core/types";
-import type { SystemSettings } from "../../core/bidding/system";
 import {
   toStored,
   compareSessionBoard,
@@ -26,7 +25,7 @@ import { callCode, isAuctionOver, parseCall } from "../../core/auction";
 import { parseContract } from "../../core/contract";
 import { cardCode, claimPassedBy, claimSeatsOf, parseCard } from "../../core/play";
 import { doubleDummy, games, profile } from "../../services";
-import { BoardInfoDialog, BreakdownDialog, FieldDialog } from "../components/BoardDialogs";
+import { BreakdownDialog, FieldDialog } from "../components/BoardDialogs";
 import { BiddingSystemDialog } from "../components/BiddingSystemDialog";
 import { TallyDialog } from "../components/TallyDialog";
 import { ResultText } from "../controls/BridgeText";
@@ -41,7 +40,7 @@ import { PlayBoard } from "./PlayBoard";
 /** How long the finished table stays on screen after the play ends, before the result screen. */
 const END_PAUSE_MS = 3000;
 
-type Dialog = EntryStep | "tally" | "info" | "breakdown" | "field" | "skip" | "partners" | null;
+type Dialog = EntryStep | "tally" | "breakdown" | "field" | "skip" | "partners" | null;
 
 interface Props {
   snapshot: EventSnapshot;
@@ -62,14 +61,11 @@ interface Props {
   onNotice: (notice: NoticeMessage) => void;
   /** The owner carried on in a new game with new partners: go to it (its join code). */
   onContinued: (code: string) => void;
-  /** Your own card (not this game's, which is fixed), and opening it at a convention to turn it off. */
-  myCard: SystemSettings;
   /** Open the Bidding system page (your partner's card first, when your side bids by it). */
   onCard: () => void;
-  onTurnOff: (id: string) => void;
 }
 
-export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCalled, onPlayed, onClaim, onNotice, onContinued, myCard, onCard, onTurnOff }: Props) {
+export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCalled, onPlayed, onClaim, onNotice, onContinued, onCard }: Props) {
   const session = useMemo(
     () => sessionFromShared(game, seat, snapshot.startBoard, snapshot.results),
     [game, seat, snapshot.startBoard, snapshot.results],
@@ -334,6 +330,8 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
         title={snapshot.title}
         board={board}
         position={position + 1}
+        boards={game.boards.length}
+        gameHasField={game.boards.some((b) => b.field.length > 0)}
         seat={seat}
         names={names}
         away={away}
@@ -347,7 +345,6 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
         isOwner={isOwner}
         owner={owner}
         onTally={() => setDialog("tally")}
-        onBoardInfo={() => setDialog("info")}
         onEnterResult={() => setDialog("result")}
         onEnterContract={() => setDialog("contract")}
         onSkip={canSkip ? () => setDialog("skip") : undefined}
@@ -372,7 +369,7 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
         scoring={scoring}
         review={
           !bidding && calls.length > 0 && isAuctionOver(calls) && (practice || comparison)
-            ? { calls, bots, systems, inline: practice || practicePlay, onSystem: () => setCardsOpen(true), myCard, onTurnOff }
+            ? { calls, bots, systems, inline: practice || practicePlay, onSystem: () => setCardsOpen(true) }
             : null
         }
         playReview={
@@ -490,6 +487,7 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
         open={dialog === "tally"}
         onClose={() => setDialog(null)}
         tally={tally}
+        title={snapshot.title}
         direction={dir}
         // Only the owner looks back at earlier boards: everyone else keeps to the table's.
         onOpenBoard={
@@ -500,14 +498,6 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
               }
             : undefined
         }
-      />
-      <BoardInfoDialog
-        open={dialog === "info"}
-        onClose={() => setDialog(null)}
-        board={board}
-        position={position + 1}
-        title={snapshot.title}
-        game={game}
       />
       {comparison && (
         <>

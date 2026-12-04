@@ -16,8 +16,8 @@ import type { CardGroup } from "../../core/cardplay/decide";
 import { type CardReview, type PlayMark, reviewCard } from "../../core/cardplay/review";
 import { decider } from "../../core/cardplay/sample";
 import type { TableSystems } from "../../core/bidding/system";
-import { type Card, cardCode, dummyOf, replay, toPlay, trickWinner } from "../../core/play";
-import { type Contract, type Seat, SEAT_NAMES, SEATS } from "../../core/types";
+import { type Card, cardCode, dummyOf, replay, toPlay, tricksWon, trickWinner } from "../../core/play";
+import { type Contract, type Seat, SEAT_NAMES, SEATS, directionOf } from "../../core/types";
 import type { Board } from "../../providers/types";
 import { doubleDummy } from "../../services";
 import { recallDecision } from "../botMemory";
@@ -124,6 +124,11 @@ export function PlayReview({ board, contract, calls, cards, seat, names, bots, s
   const start = replay(board.hands, trump, declarer, cards.slice(0, trick * 4));
   const theTrick = whole.tricks[trick]!;
   const winner = theTrick.cards.length === 4 ? trickWinner(theTrick, trump)?.seat : null;
+  // The tricks each side had taken once this trick was over, as the play table counts them.
+  const wonSoFar = tricksWon(replay(board.hands, trump, declarer, cards.slice(0, (trick + 1) * 4)));
+  const weDeclare = directionOf(seat) === directionOf(declarer);
+  const we = weDeclare ? wonSoFar.declarer : wonSoFar.defence;
+  const they = weDeclare ? wonSoFar.defence : wonSoFar.declarer;
   const place = (r: "partner" | "lho" | "rho" | "you") => SEATS.find((s) => relationTo(seat, s) === r)!;
   const AREA = { partner: "top", lho: "left", rho: "right", you: "bottom" } as const;
 
@@ -232,6 +237,10 @@ export function PlayReview({ board, contract, calls, cards, seat, names, bots, s
             <Typography variant="caption" component="p" color="text.secondary" sx={{ mt: 0.5, maxWidth: (th) => th.spacing(17), mx: "auto" }}>
               Trick {trick + 1} · {SEAT_NAMES[theTrick.leader]} led
               {winner ? ` · ${SEAT_NAMES[winner]} won` : ""}
+              <br />
+              <Box component="span" aria-label={`Tricks so far: we ${we}, they ${they}`}>
+                We {we} · They {they}
+              </Box>
             </Typography>
           </Box>
           {seatBox(place("rho"))}

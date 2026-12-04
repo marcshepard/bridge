@@ -4,6 +4,9 @@
 //
 // With `text`, the thing itself opens it instead of a "?": a name in a list (a convention on the
 // bidding card) as a text button in the primary colour, as items in a list that open something are.
+//
+// With `trigger`, any button of the caller's opens it (the board chip in the board screen's top row,
+// a convention's name under a bid): the caller draws it and spreads in the props it's given.
 
 import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import { Box, Button, IconButton, Popover } from "@mui/material";
@@ -15,14 +18,33 @@ interface Props {
   children: ReactNode;
   /** The words to tap, in place of the "?" (they are then the button's name, and `label` isn't used). */
   text?: ReactNode;
+  /** Draws the button that opens it, in place of the "?" or `text`: spread `props` onto it. */
+  trigger?: (props: TriggerProps) => ReactNode;
 }
 
-export function HelpTip({ label, children, text }: Props) {
+/** What a caller's own button needs to open the tip and say so to screen readers. */
+export interface TriggerProps {
+  onClick: (e: React.MouseEvent<HTMLElement>) => void;
+  "aria-expanded": boolean;
+  "aria-controls": string | undefined;
+  "aria-haspopup": "dialog";
+}
+
+export function HelpTip({ label, children, text, trigger }: Props) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const id = useId();
+  // A name or the caller's button: the tip lines up under its start; under a "?", centred.
+  const alignLeft = text !== undefined || trigger !== undefined;
   return (
     <>
-      {text !== undefined ? (
+      {trigger ? (
+        trigger({
+          onClick: (e) => setAnchor(e.currentTarget),
+          "aria-expanded": anchor !== null,
+          "aria-controls": anchor ? id : undefined,
+          "aria-haspopup": "dialog",
+        })
+      ) : text !== undefined ? (
         // The words are the button's name, so a screen reader hears "Gerber", not the label.
         <Button
           aria-expanded={anchor !== null}
@@ -51,9 +73,8 @@ export function HelpTip({ label, children, text }: Props) {
         open={anchor !== null}
         anchorEl={anchor}
         onClose={() => setAnchor(null)}
-        // Under a name at the start of a line, lined up with it; under a "?", centred.
-        anchorOrigin={{ vertical: "bottom", horizontal: text !== undefined ? "left" : "center" }}
-        transformOrigin={{ vertical: "top", horizontal: text !== undefined ? "left" : "center" }}
+        anchorOrigin={{ vertical: "bottom", horizontal: alignLeft ? "left" : "center" }}
+        transformOrigin={{ vertical: "top", horizontal: alignLeft ? "left" : "center" }}
       >
         <Box sx={{ p: 2, maxWidth: (t) => t.spacing(40), typography: "body2", display: "grid", gap: 1 }}>
           {children}

@@ -283,7 +283,12 @@ link differently (Outlook drops it). Without a share sheet there's no button; th
 Below that, who has joined, live, one dense line each ("Marc (you) · Owner").
 In a real-cards game the owner
 can **Add a player without the app** (a name, with a warning that they need their hands some other
-way, such as a printed hand record) and remove one again. When all four players are in the lobby,
+way, such as a printed hand record) and remove one again. The owner of a real-cards game can also
+**Print hand records** (`HandRecords`): one sheet per seat ("Hands for East") with that seat's hand on
+every board, all four in one print job, each seat on a new page. Six boards across, so 36 boards fit
+one page per seat, and a row of boards is never split between pages (`break-inside: avoid`). The
+sheets are a portal on `<body>` beside the app while printing; the print-only styles are in the
+theme. Asked for by a group whose non-phone players used sheets printed by another program. When all four players are in the lobby,
 the owner sees a random seat beside each player's name. Picking another seat swaps the two players.
 The owner taps **Start game** and each device shows where
 to sit physically: "You're North, opposite Bob, with Ann on your left."
@@ -300,13 +305,19 @@ tallies don't open boards (the API doesn't stop it, the screens do).
 
 **Playing a board (real cards):**
 
-- Below the header: the **join code** (to read out to someone rejoining) and the **running tally**
-  for your side, e.g. "NS +140". Tapping the tally opens a dialog with the board-by-board grid.
+- Below the header, on every screen of a board (bidding and play too): the **board chip**
+  (`BoardChip`, "Board 7 · 938 results") and the **running tally** for your side, e.g. "NS +140".
+  The board chip turns to a warning (filled, with a warning sign) at 9 results or fewer, or "no
+  results"; a game with no field on any board (random deals) shows just "Board 7". Tapping it opens
+  a small bubble (`HelpTip`, not a dialog) with the board details: the game, where it comes in our
+  game, the results with a warning line for few or none, and the **join code** (to read out to
+  someone rejoining). The start screen also names the
+  boards with no results. Tapping the tally opens a dialog with the game's name and the
+  board-by-board grid.
 - The **board header** (`BoardHeader`). On the result screen it's kept to two small lines so the
   cards get the room. On the board screen the setup stands out instead (`stacked`): a line each, in
-  bigger type, labels lined up in a column beside a primary-colour rule. The two-line form: "**Board 7** · The Common Game 10/16/26" with an ⓘ for the board details
-  (where it comes in our game, the board "of" the game's boards, and how many field results it's
-  scored against); then the setup in small type, values in full-strength text: "You **South** ·
+  bigger type, labels lined up in a column beside a primary-colour rule. The small form: the setup in
+  one line of small type, values in full-strength text: "You **South** ·
   Dealer **East (Joe, on your right)** · Vulnerable **We (N/S)**" (You before the result only;
   Vulnerable is Both, None, We (N/S) or They (E/W), as on a score pad). No compass before the result: your cards are
   what matters.
@@ -466,7 +477,9 @@ played. If a board somehow hasn't started, the owner has **Play online**.
 - **Only your last card plays itself:** after 700 ms, for declarer's dummy too; everyone has one
   card, so there's nothing to give away. A lead waits for the trick just won to turn over. Earlier,
   an only legal card (your only one in the suit led) is picked for you but waits for you to tap
-  Play: playing it at once was a tell (feedback, Nov 2026). The bots always take their 2 seconds.
+  Play: playing it at once was a tell (feedback, Nov 2026). The bots take 1.5 seconds a card (2 felt slow and 1 rushed, feedback Dec 2026), 2.5 seconds
+  to lead to a new trick (the trick just won stays face up till the lead lands), and 700 ms for the
+  last card.
 - **Dummy watching a person play** sees their own hand one suit per line (`Hand`), the same as
   partner's hand under Show hand: they never pick a card, and the list is easier to read. Anyone
   playing a hand gets the row of cards (`HandTiles`) to pick from.
@@ -628,11 +641,11 @@ During that game the Bidding system page (from the menu, or the notice's button)
 partner's card in a read-only tab of its own ("Ann's card", `partnerCard`), before My card and Add
 more, so the player can see what they're playing; its warnings say each thing that applies (their
 side uses Ann's card; their own card has changed since they joined).
-Home shows your card on one line ("Bidding card: SAYC · Basic ✎"), opening the page. In the
-bidding review, an alerted call of your side's names the convention it comes from: EPBot doesn't
-say, so `conventionOf` (`core/bidding/conventionOf.ts`) reads the auction again with each of the
-card's conventions off in turn, when the call is opened. If your own card plays it, "Don't play
-this? Turn it off" opens the page at that line, its switch focused. EPBot reads and chooses each call by the card of the side making it
+Home shows your card on one line ("Bidding card: SAYC · Basic ✎"), opening the page. The
+bidding review doesn't name the convention a call comes from: EPBot reports a call's meaning (a
+label and what it shows) but not its convention, and working it out by reading the auction again
+with each convention off in turn was too fragile, so it was removed (Dec 2026). Revisit if a later
+EPBot names conventions. EPBot reads and chooses each call by the card of the side making it
 (`epbotCard` in `core/bidding/system.ts` turns a card into EPBot's system and conventions). The
 Bidding system page edits your card (from the avatar menu and the practice screen) or shows a
 game's two cards, read-only (from a bidding review). At the top, the system and a read-only summary

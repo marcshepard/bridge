@@ -10,6 +10,8 @@
 //   enabled button never looks disabled.
 // - Tabular digits for any element with class "num", so score columns line up.
 // - Screen content with narrower side margins on a phone (8px), so the play table's boxes have room.
+// - Printed hand records (components/HandRecords.tsx): print-only styles, in points and inches as
+//   paper wants rather than theme units, and black ink on white whatever the screen's mode.
 //
 // - Colours (light and dark), the only custom ones in the app:
 //   - Primary: table green, a mid green with a touch of blue, so it stays clearly green (not
@@ -63,6 +65,27 @@ export const BID_COLOURS = { pass: "success", double: "error", redouble: "error"
 /** Card-table green: the app icon, the header and the browser bar. */
 export const TABLE_GREEN = "#1b7f5e";
 
+/**
+ * Printed hand records: never on screen; when printing, the only thing on the page. One seat per
+ * page, six boards across in rows that are never split between pages: 36 boards fit a Letter or
+ * A4 page per seat at 11pt.
+ */
+const HAND_RECORD_STYLES = {
+  ".hand-records": { display: "none" },
+  "@media print": {
+    "@page": { size: "auto", margin: "0.4in" },
+    "body:has(> .hand-records)": { background: "#ffffff" },
+    "body:has(> .hand-records) > :not(.hand-records)": { display: "none !important" },
+    ".hand-records": { display: "block", color: "#000000", fontSize: "11pt", lineHeight: 1.25 },
+    ".hand-records-seat": { breakBefore: "page" },
+    ".hand-records-seat:first-of-type": { breakBefore: "auto" },
+    ".hand-records-heading": { display: "flex", justifyContent: "space-between", fontSize: "12pt", marginBottom: "10pt" },
+    ".hand-records-row": { display: "grid", gridTemplateColumns: "repeat(6, 1fr)", columnGap: "8pt", marginBottom: "10pt", breakInside: "avoid" },
+    ".hand-records-red": { color: "#c62828" },
+    ".hand-records-cards": { color: "#000000", letterSpacing: "0.5pt" },
+  },
+} as const;
+
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: "class" },
   colorSchemes: {
@@ -96,6 +119,7 @@ export const theme = createTheme({
         // Cards, bids and the play table: text you tap, never select. Selectable text makes Chrome on
         // Android look the word up ("Touch to Search") when you tap a card that isn't a button.
         ".no-select": { userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" },
+        ...HAND_RECORD_STYLES,
       },
     },
     MuiAppBar: {

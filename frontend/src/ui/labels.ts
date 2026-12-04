@@ -72,6 +72,21 @@ export function vulnerableShort(me: Seat, vul: Vulnerability): string {
  * Which board this is: the original game's number, plus where it comes in the game you're playing
  * when that differs (a game started at board 7 shows "Board 7 (our board 1)").
  */
+/** Board numbers as short runs, in order: [5, 9, 34, 35, 36] → "5, 9 and 34–36". */
+export function boardRanges(numbers: number[]): string {
+  const sorted = [...numbers].sort((a, b) => a - b);
+  const runs: string[] = [];
+  for (let i = 0; i < sorted.length; ) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j]! + 1) j++;
+    // Three or more in a row make a run; two are just listed.
+    if (j - i >= 2) runs.push(`${sorted[i]}–${sorted[j]}`);
+    else for (let k = i; k <= j; k++) runs.push(`${sorted[k]}`);
+    i = j + 1;
+  }
+  return runs.length <= 1 ? (runs[0] ?? "") : `${runs.slice(0, -1).join(", ")} and ${runs.at(-1)}`;
+}
+
 export function boardLabel(original: number, position: number): string {
   return original === position ? `Board ${original}` : `Board ${original} (our board ${position})`;
 }

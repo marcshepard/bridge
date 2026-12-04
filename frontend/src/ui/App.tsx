@@ -256,8 +256,6 @@ export function App() {
   const install = useInstall();
   const [notice, setNotice] = useState<string | null>(null);
   const [systemOpen, setSystemOpen] = useState(false);
-  // A convention to show when the page opens (from the bidding review's "Turn it off").
-  const [systemFocus, setSystemFocus] = useState<string | null>(null);
   const [mySystem, setMySystem] = useState(() => profile.biddingSystem());
   // "How do you play?": open while this is set; it's told whether a card was chosen, and whether
   // something follows (practice, a game) or it's just saving the card (from Home's card line).
@@ -407,12 +405,7 @@ export function App() {
     page = (
       <Play
         snapshot={snapshot}
-        myCard={mySystem}
         onCard={() => setSystemOpen(true)}
-        onTurnOff={(id) => {
-          setSystemFocus(id);
-          setSystemOpen(true);
-        }}
         game={game}
         seat={mySeat}
         onSaved={mergeResult}
@@ -429,6 +422,7 @@ export function App() {
     page = (
       <Lobby
         snapshot={snapshot}
+        game={game}
         onDone={() => onGone("")}
         onJoinNext={async (next) => {
           const joined = await games.join(next, name);
@@ -512,11 +506,7 @@ export function App() {
       {/* Its own state, so it opens over the practice dialog and closing it goes back there. */}
       <BiddingSystemDialog
         open={systemOpen}
-        onClose={() => {
-          setSystemOpen(false);
-          setSystemFocus(null);
-        }}
-        focus={systemFocus}
+        onClose={() => setSystemOpen(false)}
         system={mySystem}
         onChange={(s) => {
           profile.setBiddingSystem(s);

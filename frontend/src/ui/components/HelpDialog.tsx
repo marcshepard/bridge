@@ -41,7 +41,9 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         <li>
           <strong>Someone without the app?</strong> In a real-cards game, the owner can tap{" "}
           <strong>Add a player without the app</strong> in the lobby and type their name. The app can't show
-          them their cards, so they need their hands some other way, such as a printed hand record.
+          them their cards, so they need their hands some other way: the owner can tap{" "}
+          <strong>Print hand records</strong> in the lobby to print a sheet for each seat (North, East, South and
+          West), with that seat's hand on every board.
         </li>
         <li>
           <strong>Short of players?</strong> In an online game, the owner can tap <strong>Add a bot</strong> in
@@ -70,10 +72,12 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
       <Heading>Playing a board with real cards</Heading>
       <Box component="ol" sx={{ m: 0, pl: 2.5, display: "grid", gap: 1 }}>
         <li>
-          At the top is the board: its number in the game it comes from, for example{" "}
-          <strong>Board 7 · The Common Game 10/16/26</strong>. Tap the ⓘ to see where it comes in
-          your game (board 1, if you started at board 7) and how many results from the original game it's scored
-          against.
+          At the top left is the board: its number in the game it comes from, and how many results from the
+          original game it's scored against, for example <strong>Board 7 · 938 results</strong>. A board with 9
+          results or fewer shows a warning sign (its matchpoints rest on very few tables), and one with{" "}
+          <strong>no results</strong> won't be scored against the field. Tap it to see the game's name, the join
+          code, and where the board comes in your game (board 1, if you started at board 7). It's there while you
+          bid and play too.
         </li>
         <li>
           Under it: your seat, the <strong>dealer</strong> (and who that is, for example{" "}
@@ -221,7 +225,8 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         After a board played online, the <strong>Play</strong> tab under the result goes through the play a trick at
         a time. Tap a trick's number to see it: all four hands face up as they were when the trick started, you at the
         bottom, and the trick's cards in the middle (the first card says <strong>led</strong>, and the line under it
-        says who led and who won). Tap a card in the trick to see what it was, under the table:
+        says who led and who won, and how many tricks each side had taken by then, for example{" "}
+        <strong>We 4 · They 3</strong>). Tap a card in the trick to see what it was, under the table:
       </Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5, display: "grid", gap: 1 }}>
         <li>
@@ -339,9 +344,6 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           card is in the next tab, where you can still change it for your next game. The lobby shows
           the card you brought. To see whose
           card each side bids by, open the bidding review after a board and tap <strong>bot's evaluation</strong>.
-          In the review, a conventional bid of your side's says which convention it comes from ("From Jacoby
-          2NT, on your card"); if you don't play it, tap <strong>Don't play this? Turn it off</strong> to go
-          straight to it on your card.
           Bots with nobody on their side bid by the card of whoever started the game.
         </li>
         <li>
@@ -482,7 +484,8 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
       </Typography>
       <Box component="ol" sx={{ m: 0, pl: 2.5, display: "grid", gap: 1 }}>
         <li>
-          Ask anyone at the table for the join code (it's at the top of their board screen), then tap{" "}
+          Ask anyone at the table for the join code (they tap the board number at the top of their board screen to
+          see it), then tap{" "}
           <strong>Join a game</strong> and type it.
         </li>
         <li>

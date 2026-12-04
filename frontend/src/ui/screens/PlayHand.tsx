@@ -55,10 +55,12 @@ import { rememberDecision } from "../botMemory";
 
 /** How long a finished trick stays face up before it turns over by itself: time to take it in. */
 const TURN_OVER_MS = 3000;
-/** How long a bot waits before playing, so everyone can follow the trick. */
-const BOT_DELAY_MS = 2000;
-/** How long before your last card plays itself: long enough to see it go. */
-const FORCED_DELAY_MS = 700;
+/** How long a bot waits before playing, so everyone can follow the trick (brisk: 2s felt slow, 1s rushed). */
+const BOT_DELAY_MS = 1500;
+/** How long before a last card plays itself, yours or a bot's: long enough to see it go. */
+const LAST_CARD_MS = 700;
+/** How long a bot waits before leading to a new trick: the trick just won stays face up that long, to take it in. */
+const BOT_LEAD_MS = 2500;
 
 
 interface Props {
@@ -250,7 +252,7 @@ export function PlayHand(p: Props) {
   const forcedKey = forced ? `${cards.length}:${forced.suit}${forced.rank}` : null;
   useEffect(() => {
     if (!forced) return;
-    const timer = setTimeout(() => playCard(forced), FORCED_DELAY_MS);
+    const timer = setTimeout(() => playCard(forced), LAST_CARD_MS);
     return () => clearTimeout(timer);
   }, [forcedKey]);
 
@@ -275,11 +277,13 @@ export function PlayHand(p: Props) {
   // pause. It's chosen by sampling with double dummy (core/cardplay), worked out during the pause; the
   // simple robot rules if double dummy isn't available. The backend takes the first card for each
   // turn, so a repeat can't play twice.
-  // A bot's lead to a new trick waits as long as the trick just won stays face up (TURN_OVER_MS, its
-  // pause running meanwhile), so it lands as the table clears. A bot also waits until the backend
+  // A bot's lead to a new trick waits longer (BOT_LEAD_MS), so the trick just won stays face up long
+  // enough to take in (it turns over as the lead lands), and its card to the last trick only
+  // LAST_CARD_MS. A bot also waits until the backend
   // has your card (`pending`), so it never plays after a card that might yet be refused.
   const botTurn = !over && !claim && !pending && p.playsForBots && p.bots.includes(waitingFor);
-  const botPauseMs = finished > 0 && currentTrick(state).cards.length === 0 ? Math.max(BOT_DELAY_MS, TURN_OVER_MS) : BOT_DELAY_MS;
+  const leading = finished > 0 && currentTrick(state).cards.length === 0;
+  const botPauseMs = finished === 12 ? LAST_CARD_MS : leading ? BOT_LEAD_MS : BOT_DELAY_MS;
   // What the bidding showed, read by the bidding engine once it has loaded (the bots wait for it,
   // unless it couldn't load: then they play knowing nothing from the bidding).
   const { engine, failed: noEngine } = useBiddingEngine();

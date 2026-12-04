@@ -65,11 +65,6 @@ export function differenceWords(mine: SystemSettings, theirs: SystemSettings, na
   });
 }
 
-/** A convention's name, by its id on the Bidding system page (an on/off choice or a switch). */
-export function conventionLabel(id: string): string {
-  return SETTING_FIELDS.find((f) => f.id === id)?.label ?? CONVENTION_WORDS[id]?.label ?? id;
-}
-
 /** The start of the notice's key, so it can be closed when the Bidding system page opens. */
 export const PARTNER_CARD_NOTICE = "partner-card-";
 

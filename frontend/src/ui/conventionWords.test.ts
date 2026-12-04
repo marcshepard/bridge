@@ -3,7 +3,7 @@ import { CHOSEN_CONVENTIONS } from "../core/bidding/system";
 import { SWITCHES } from "../core/bidding/conventions";
 import { levelCard } from "../core/bidding/levels";
 import type { EventSnapshot } from "../session/store";
-import { cardNotes, cardWords, conventionLabel, differenceWords, partnerCard, sideCardNotice } from "./cardWords";
+import { cardNotes, cardWords, differenceWords, partnerCard, sideCardNotice } from "./cardWords";
 import { epbotFromDisk } from "../epbot/node";
 import { CARD_PLAY_CONVENTIONS, CONVENTION_WORDS } from "./conventionWords";
 
@@ -85,9 +85,5 @@ describe("how two cards differ", () => {
     expect(words).toEqual(["Ann plays Gerber, you don't", "Blackwood: yours Roman Key Card 1430, Ann's Standard"]);
     expect(differenceWords(basic, basic, "Ann")).toEqual([]);
   });
-
-  it("names a convention by its id on the page", () => {
-    expect(conventionLabel("jacoby2Nt")).toBe("Jacoby 2NT");
-    expect(conventionLabel("Texas")).toBe(CONVENTION_WORDS.Texas!.label);
-  });
 });
+

@@ -1,19 +1,18 @@
 // The dialogs behind a board: how the score adds up and the field, with any analysis (opened once a
-// result is entered), and the board details (opened from the board heading at any time).
+// result is entered).
 
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Stack, Typography } from "@mui/material";
-import type { ReactNode } from "react";
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Stack, Typography } from "@mui/material";
 import type { BoardComparison } from "../../core/compare";
 import type { Par } from "../../core/doubleDummy";
 import { scoreFor } from "../../core/scoring";
 import { type Seat, directionOf } from "../../core/types";
-import type { Board, Game } from "../../providers/types";
+import type { Board } from "../../providers/types";
 import { ParText, ResultText, ScoreText } from "../controls/BridgeText";
 import { SheetDialog } from "../controls/SheetDialog";
 import { HelpTip } from "../controls/HelpTip";
 import { useDoubleDummy } from "../doubleDummy";
-import { boardLabel, formatImps, netParts } from "../labels";
+import { formatImps, netParts } from "../labels";
 import { Breakdown } from "./Breakdown";
 import { Traveller } from "./Traveller";
 
@@ -186,56 +185,3 @@ export function FieldDialog({ open, onClose, board, seat, c }: Props) {
   );
 }
 
-/** How many results a board's field has: each traveller line can stand for several tables. */
-function fieldSize(board: Board): number {
-  return board.field.reduce((n, f) => n + f.count, 0);
-}
-
-/**
- * About the board you're on: which game it's from, its number there, and how many results it's
- * scored against (later boards in a big game often have far fewer). Opened from the board heading.
- */
-export function BoardInfoDialog({
-  open,
-  onClose,
-  board,
-  position,
-  title,
-  game,
-}: {
-  open: boolean;
-  onClose: () => void;
-  board: Board;
-  /** Where this board comes in your game, from 1. */
-  position: number;
-  /** The game's title, e.g. "The Common Game 10/16/26 (299er)". */
-  title: string;
-  game: Game;
-}) {
-  const rows: [string, ReactNode][] = [
-    ["Game", title],
-    [
-      "Board number",
-      <span className="num">
-        {board.number} of {game.boards.length}
-      </span>,
-    ],
-    ["Results", <span className="num">{fieldSize(board)}</span>],
-  ];
-  return (
-    <SheetDialog open={open} onClose={onClose} title={boardLabel(board.number, position)}>
-      <Box component="dl" sx={{ m: 0, display: "grid", gap: 1 }}>
-        {rows.map(([label, value]) => (
-          <Box key={label} sx={{ display: "flex", gap: 1 }}>
-            <Typography component="dt" color="text.secondary" sx={{ flexShrink: 0 }}>
-              {label}:
-            </Typography>
-            <Typography component="dd" sx={{ m: 0, minWidth: 0 }}>
-              {value}
-            </Typography>
-          </Box>
-        ))}
-      </Box>
-    </SheetDialog>
-  );
-}

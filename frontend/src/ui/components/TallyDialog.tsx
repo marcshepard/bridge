@@ -13,14 +13,19 @@ interface Props {
   open: boolean;
   onClose: () => void;
   tally: Tally;
+  /** The game's title, e.g. "The Common Game 10/16/26": which game this tally is for. */
+  title: string;
   direction: Direction;
   /** Opens a board (the owner, to look back at or correct it); without it the numbers are plain text. */
   onOpenBoard?: (board: number) => void;
 }
 
-export function TallyDialog({ open, onClose, tally, direction, onOpenBoard }: Props) {
+export function TallyDialog({ open, onClose, tally, title, direction, onOpenBoard }: Props) {
   return (
     <SheetDialog open={open} onClose={onClose} title="Running tally">
+      <Typography color="text.secondary" sx={{ mb: 1.5 }}>
+        {title}
+      </Typography>
       <StatPanel
         figure={`${direction} ${formatMargin(tally.margin)}`}
         caption="Your matchpoints minus theirs summed over all played boards"

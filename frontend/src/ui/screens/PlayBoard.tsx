@@ -1,8 +1,8 @@
 // One board as you see it at the table. The game's owner runs it: they enter the result and move
 // everyone on, and every device shows the same board.
 //
-// Both screens start the same way: the board header (which game and board, the dealer, who's
-// vulnerable). Before the result: your seat, and your 13 cards in big type to deal from. After it:
+// Every screen starts with the top row (the board and its results, which open the board details, and
+// the running tally); these two then show the board header (the dealer, who's vulnerable). Before the result: your seat, and your 13 cards in big type to deal from. After it:
 // a result card (the owner can correct it; the score and matchpoints open their detail), and all
 // four hands in a standard diagram, South at the bottom. The main action (or who it's waiting for)
 // stays pinned at the bottom of the screen.
@@ -17,7 +17,7 @@ import type { Call } from "../../core/auction";
 import type { Card, Claim } from "../../core/play";
 import { type Contract, type Seat, SEATS, SEAT_NAMES, directionOf } from "../../core/types";
 import type { Board } from "../../providers/types";
-import type { SystemSettings, TableSystems } from "../../core/bidding/system";
+import type { TableSystems } from "../../core/bidding/system";
 import { BiddingReview } from "../components/BiddingReview";
 import { PlayReview } from "../components/PlayReview";
 import { BoardHeader } from "../components/BoardHeader";
@@ -30,8 +30,9 @@ import { EditButton } from "../controls/EditButton";
 import { Panel, Screen, Section } from "../controls/Layout";
 import { type TabPanel, TabPanels } from "../controls/TabPanels";
 import { ScoreChip, type Tone } from "../controls/ScoreChip";
+import { BoardChip } from "../controls/BoardChip";
 import { useDoubleDummy } from "../doubleDummy";
-import { formatJoinCode, netParts, seatAndPlayer, vulnerableShort } from "../labels";
+import { netParts, seatAndPlayer, vulnerableShort } from "../labels";
 import { BidHand } from "./BidHand";
 import { PlayHand } from "./PlayHand";
 
@@ -46,6 +47,10 @@ interface Props {
    * original game's) when you started part-way through, and then both are shown.
    */
   position: number;
+  /** How many boards the game has. */
+  boards: number;
+  /** The game has field results on some board: without any (random deals), the board shows no count. */
+  gameHasField: boolean;
   seat: Seat;
   names: Record<Seat, string>;
   /** Players with no live connection right now: greyed out, with a no-signal icon. */
@@ -60,7 +65,6 @@ interface Props {
   /** The owner's name, for "Waiting for Marc…". */
   owner: string;
   onTally: () => void;
-  onBoardInfo: () => void;
   /** Enter the result (the owner). */
   onEnterResult: () => void;
   /** Enter or change the contract, once the bidding is over (the owner), so everyone sees it during the play. */
@@ -95,9 +99,6 @@ interface Props {
     systems: TableSystems;
     inline: boolean;
     onSystem: () => void;
-    /** Your own card, and opening it at a convention to turn it off. */
-    myCard: SystemSettings;
-    onTurnOff: (id: string) => void;
   } | null;
   /**
    * The board's cards, once its play on the devices is over, for the play review (a tab on the
@@ -155,11 +156,18 @@ export function PlayBoard(p: Props) {
   const dd = useDoubleDummy(c ? board : null);
   const [ddOpen, setDdOpen] = useState(false);
 
+  // The board and its results (tap for the game and join code), and the running tally: the same on
+  // every screen of the board, bidding and play included.
   const top = (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 2 }}>
-      <Typography variant="body1" color="text.secondary" sx={{ flex: 1 }}>
-        Join code <strong className="num">{formatJoinCode(p.code)}</strong>
-      </Typography>
+    <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between", mb: 2 }}>
+      <BoardChip
+        board={board.number}
+        position={p.position}
+        boards={p.boards}
+        results={p.gameHasField ? board.field.reduce((n, f) => n + f.count, 0) : null}
+        title={p.title}
+        code={p.code}
+      />
       <ScoreChip label={p.tally.label} tone={p.tally.tone} onClick={p.onTally} ariaLabel={p.tally.ariaLabel} />
     </Stack>
   );
@@ -254,7 +262,7 @@ export function PlayBoard(p: Props) {
     return (
       <Screen footer={nextFooter}>
         {top}
-        <BoardHeader title={p.title} board={board.number} onInfo={p.onBoardInfo} rows={setup} />
+        <BoardHeader rows={setup} />
         <Typography color="text.secondary">This board was skipped.</Typography>
       </Screen>
     );
@@ -267,7 +275,7 @@ export function PlayBoard(p: Props) {
     return <Compass me={seat} bottom="S" seats={seats} label="All four hands" />;
   };
   const biddingReview = p.review && (
-    <BiddingReview board={board} calls={p.review.calls} seat={seat} names={p.names} bots={p.review.bots} systems={p.review.systems} onSystem={p.review.onSystem} myCard={p.review.myCard} onTurnOff={p.review.onTurnOff} />
+    <BiddingReview board={board} calls={p.review.calls} seat={seat} names={p.names} bots={p.review.bots} systems={p.review.systems} onSystem={p.review.onSystem} />
   );
   /**
    * Under the result: the bidding review with the four hands under it (you want both together), and
@@ -296,7 +304,7 @@ export function PlayBoard(p: Props) {
     return (
       <Screen footer={nextFooter}>
         {top}
-        <BoardHeader title={p.title} board={board.number} onInfo={p.onBoardInfo} rows={setup} />
+        <BoardHeader rows={setup} />
         <Paper component="section" aria-label="Result" variant="outlined" sx={{ p: 1.5, mb: 1.5 }}>
           <Typography variant="caption" component="p" color="text.secondary">
             Contract
@@ -369,9 +377,6 @@ export function PlayBoard(p: Props) {
       <Screen footer={footer}>
         {top}
         <BoardHeader
-          title={p.title}
-          board={board.number}
-          onInfo={p.onBoardInfo}
           stacked
           rows={[
             ["You", SEAT_NAMES[seat]],
@@ -420,7 +425,7 @@ export function PlayBoard(p: Props) {
   return (
     <Screen footer={nextFooter}>
       {top}
-      <BoardHeader title={p.title} board={board.number} onInfo={p.onBoardInfo} rows={setup} />
+      <BoardHeader rows={setup} />
 
       <Paper component="section" aria-label="Result" variant="outlined" sx={{ p: 1.5, mb: 1.5 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>

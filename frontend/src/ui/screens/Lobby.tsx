@@ -23,6 +23,9 @@ import type { EventSnapshot, PublicPlayer } from "../../session/store";
 import { Screen, Section } from "../controls/Layout";
 import { SheetDialog } from "../controls/SheetDialog";
 import { GameModeHelp } from "../components/GameModeHelp";
+import { HandRecords, usePrintHandRecords } from "../components/HandRecords";
+import type { Game } from "../../providers/types";
+import PrintIcon from "@mui/icons-material/PrintOutlined";
 import { PlayerName } from "../controls/PlayerName";
 import { formatJoinCode, isAway } from "../labels";
 import { cardWords } from "../cardWords";
@@ -351,16 +354,19 @@ function DevTools({ code }: { code: string }) {
 
 interface Props {
   snapshot: EventSnapshot;
+  /** The game's boards, once loaded: for printing the hand records (a real-cards game's owner). */
+  game: Game | null;
   onDone: () => void;
   /** The owner carried on in a new game with new partners: join it (rejects with the reason). */
   onJoinNext: (code: string) => Promise<void>;
 }
 
-export function Lobby({ snapshot, onDone, onJoinNext }: Props) {
+export function Lobby({ snapshot, game, onDone, onJoinNext }: Props) {
   const you = snapshot.you;
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const handRecords = usePrintHandRecords();
 
   // The owner carried on with new partners: the next game is a tap away.
   const nextCode = snapshot.continuedIn;
@@ -478,6 +484,15 @@ export function Lobby({ snapshot, onDone, onJoinNext }: Props) {
           </Typography>
         )}
         {!full && ownsCardsGame && <AddWithoutApp code={snapshot.code} />}
+        {/* Paper hands for anyone playing without a phone: one sheet per seat, all four in one go. */}
+        {ownsCardsGame && game && (
+          <Box sx={{ mt: 2 }}>
+            <Button variant="outlined" startIcon={<PrintIcon />} onClick={handRecords.print}>
+              Print hand records
+            </Button>
+            {handRecords.printing && <HandRecords game={game} title={snapshot.title} />}
+          </Box>
+        )}
         {!full && ownsOnlineGame && <AddBot code={snapshot.code} />}
       </Section>
 

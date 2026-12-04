@@ -12,6 +12,7 @@ import type { GameMode } from "../../session/store";
 import { GameFileUpload } from "../components/GameFileUpload";
 import { GameModeHelp } from "../components/GameModeHelp";
 import { ChoiceGroup } from "../controls/ChoiceGroup";
+import { boardRanges } from "../labels";
 import { SheetDialog } from "../controls/SheetDialog";
 
 interface Props {
@@ -82,6 +83,8 @@ export function StartGame({ open, name, onClose, onCreated, askCard }: Props) {
   const warnings = loaded?.game.warnings ?? [];
   // Without the original field's results there's nothing to score against: worth a warning.
   const noField = !!loaded && loaded.game.boards.every((b) => b.field.length === 0);
+  // Some boards without results (often the last few of a big game): say which, before anyone plays them.
+  const unscored = loaded && !noField ? loaded.game.boards.filter((b) => b.field.length === 0).map((b) => b.number) : [];
   // What's still needed before the game can be created, said under the button.
   const toDo = [...(loaded ? [] : ["import a game file"]), ...(mode ? [] : ["choose how you'll play the boards"])];
   const toDoText = toDo.join(" and ");
@@ -140,9 +143,11 @@ export function StartGame({ open, name, onClose, onCreated, askCard }: Props) {
 
         {loaded && (
           <>
-            <Alert severity={warnings.length || noField ? "warning" : "success"}>
+            <Alert severity={warnings.length || noField || unscored.length ? "warning" : "success"}>
               <strong>{loaded.game.summary.title}</strong>: {loaded.game.boards.length} boards,{" "}
               {fieldSummary(loaded.game)}.
+              {unscored.length > 0 &&
+                ` ${unscored.length === 1 ? "Board" : "Boards"} ${boardRanges(unscored)} ${unscored.length === 1 ? "has" : "have"} no results, so ${unscored.length === 1 ? "it won't" : "they won't"} be scored against the field.`}
               {warnings.length > 0 && (
                 <>
                   {" "}

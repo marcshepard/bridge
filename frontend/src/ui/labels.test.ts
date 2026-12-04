@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   boardLabel,
+  boardRanges,
   formatMargin,
   formatMp,
   formatMpPair,
@@ -164,4 +165,14 @@ describe("how long ago", () => {
   ])("%s → %s", (then, words) => {
     expect(timeAgo(then, now)).toBe(words);
   });
+});
+
+describe("boardRanges", () => {
+  it.each([
+    [[34], "34"],
+    [[34, 35], "34 and 35"],
+    [[36, 34, 35], "34–36"],
+    [[5, 9, 34, 35, 36], "5, 9 and 34–36"],
+    [[1, 2, 3, 7, 8], "1–3, 7 and 8"],
+  ])("%j → %s", (numbers, words) => expect(boardRanges(numbers)).toBe(words));
 });

@@ -3,7 +3,6 @@ import { type Call, parseCall } from "../core/auction";
 import type { BiddingEngine } from "../core/bidding/engine";
 import { CHOSEN_CONVENTIONS, SAYC_DEFAULTS, TWO_OVER_ONE_DEFAULTS, epbotCard, parseSystemSettings } from "../core/bidding/system";
 import { SWITCHES } from "../core/bidding/conventions";
-import { conventionOf } from "../core/bidding/conventionOf";
 import { parseHand, parsePbnDeal } from "../core/deal";
 import type { Seat } from "../core/types";
 import { epbotFromDisk } from "./node";
@@ -123,15 +122,6 @@ describe("settings for EPBot", () => {
     expect(meaning(null, "4NT")).toMatch(/4NT opening/);
     expect(meaning("4NT opening", "4NT")).not.toMatch(/4NT opening/);
     expect(meaning(null, "1S PASS 3S PASS 4NT 5C X")).not.toBe(meaning("DOPI", "1S PASS 3S PASS 4NT 5C X"));
-  });
-
-  it("names the convention on the card a call comes from, and none for a natural call", () => {
-    const deal = { dealer: "N" as const, vul: "None" as const };
-    const of = (auction: string, i: number) =>
-      conventionOf(epbot, parseHand("432.432.5432.432"), "E", deal, calls(auction), i, both, "NS");
-    expect(of("1S PASS 2NT", 2)).toBe("jacoby2Nt");
-    expect(of("1NT PASS 4H", 2)).toBe("Texas");
-    expect(of("1S PASS 2S", 2)).toBeNull();
   });
 
   it("answers 4NT by standard Blackwood: aces only, the trump king not counted", () => {

@@ -1,49 +1,29 @@
-// The top of the board screen and the result screen: one line for which game and board this is
-// (with an ⓘ for the board details), then the setup (your seat, the dealer, who's vulnerable).
+// Under the top row of the board screen and the result screen: the setup (your seat, the dealer,
+// who's vulnerable). Which game and board this is lives in the top row (BoardChip), on every screen.
 //
 // Before the result the setup is what you need to deal and bid, so it stands out: a line each, in
 // bigger type, labels lined up in a column beside a primary-colour rule (`stacked`). On the result
 // screen the hands need the room, so it's one small line ("Dealer East (Joe, on your right) ·
 // Vulnerable We (N/S)").
 
-import InfoIcon from "@mui/icons-material/InfoOutlined";
-import { Box, IconButton, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { Fragment, type ReactNode } from "react";
 
 interface Props {
-  /** The game's title: "The Common Game 10/16/26". */
-  title: string;
-  /** The original game's board number. */
-  board: number;
   /** The setup, label and value: ["Dealer", "East (Joe, on your right)"]. */
   rows: [string, ReactNode][];
   /** A line each, in bigger type (the board screen), rather than one small line. */
   stacked?: boolean;
-  onInfo: () => void;
 }
 
-export function BoardHeader({ title, board, rows, stacked = false, onInfo }: Props) {
+export function BoardHeader({ rows, stacked = false }: Props) {
   return (
     <Box sx={{ mb: stacked ? 2.5 : 1.5 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-        <Typography variant="subtitle1" component="h1" noWrap sx={{ flex: 1, minWidth: 0 }}>
-          Board {board}
-          <Box component="span" sx={{ color: "text.secondary", typography: "body2" }}>
-            {" "}
-            · {title}
-          </Box>
-        </Typography>
-        {/* A 44px tap target that doesn't make the line taller than its text. */}
-        <IconButton aria-label="Board details" onClick={onInfo} sx={{ p: 1.5, my: -1.5, mr: -1.5, color: "text.secondary" }}>
-          <InfoIcon fontSize="small" />
-        </IconButton>
-      </Box>
       {stacked ? (
         <Box
           component="dl"
           sx={{
             m: 0,
-            mt: 1.5,
             pl: 1.5,
             borderLeft: 3,
             borderColor: "primary.main",

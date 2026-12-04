@@ -54,8 +54,6 @@ type Props =
        * a tab of its own, read-only, so you can see what you're playing.
        */
       partner?: { holder: string; system: SystemSettings } | null;
-      /** A convention to go to when the page opens, its switch focused (from the bidding review). */
-      focus?: string | null;
     }
   | {
       open: boolean;
@@ -134,9 +132,6 @@ const ITEMS: Item[] = [
 /** A line's element id, for its switch's label and for going to it. */
 const itemDomId = (id: string) => `item-${id.replace(/[^A-Za-z0-9]/g, "-")}`;
 
-/** Long enough for the dialog to have opened and laid out its lines. */
-const FOCUS_DELAY_MS = 300;
-
 const LEVEL_RANK = (l: Level | null) => (l ? LEVELS.indexOf(l) : LEVELS.length);
 
 /** The ids a change is about, so the page can mark the line. */
@@ -192,18 +187,6 @@ export function BiddingSystemDialog(props: Props) {
     />
   );
 
-  // Opened at a convention (the bidding review's "Turn it off"): bring its line into view and put
-  // the focus on its switch. It's on your card, so it's in My card, the view the page opens on.
-  const focus = editing ? props.focus : null;
-  useEffect(() => {
-    if (!props.open || !focus) return;
-    const timer = setTimeout(() => {
-      const id = itemDomId(focus);
-      document.getElementById(id)?.scrollIntoView({ block: "center" });
-      document.querySelector<HTMLInputElement>(`input[aria-labelledby="${id}"]`)?.focus();
-    }, FOCUS_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [props.open, focus]);
 
   return (
     <SheetDialog open={props.open} title={editing ? "Bidding system" : "This game's bidding system"} onClose={props.onClose}>
@@ -249,8 +232,6 @@ export function BiddingSystemDialog(props: Props) {
       {editing ? (
         <TabPanels
           label="Your card's conventions"
-          // Opened at one of your conventions (from the bidding review): your card, not your partner's.
-          initial={focus ? "mine" : undefined}
           onChange={() => resort(card)}
           tabs={[
             ...(partner
