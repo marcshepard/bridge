@@ -7,6 +7,9 @@
 //
 // With `trigger`, any button of the caller's opens it (the board chip in the board screen's top row,
 // a convention's name under a bid): the caller draws it and spreads in the props it's given.
+//
+// `children` can be a function of `close`, for a bubble with a button in it (Skip board in the board
+// details) that closes the bubble before it acts.
 
 import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import { Box, Button, IconButton, Popover } from "@mui/material";
@@ -15,7 +18,8 @@ import { useId, useState, type ReactNode } from "react";
 interface Props {
   /** What the button explains, for screen readers: "About matchpoints". */
   label: string;
-  children: ReactNode;
+  /** What it says; a function gets `close`, for a button in the bubble. */
+  children: ReactNode | ((close: () => void) => ReactNode);
   /** The words to tap, in place of the "?" (they are then the button's name, and `label` isn't used). */
   text?: ReactNode;
   /** Draws the button that opens it, in place of the "?" or `text`: spread `props` onto it. */
@@ -77,7 +81,7 @@ export function HelpTip({ label, children, text, trigger }: Props) {
         transformOrigin={{ vertical: "top", horizontal: alignLeft ? "left" : "center" }}
       >
         <Box sx={{ p: 2, maxWidth: (t) => t.spacing(40), typography: "body2", display: "grid", gap: 1 }}>
-          {children}
+          {typeof children === "function" ? children(() => setAnchor(null)) : children}
         </Box>
       </Popover>
     </>

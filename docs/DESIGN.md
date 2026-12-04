@@ -296,8 +296,11 @@ to sit physically: "You're North, opposite Bob, with Ann on your left."
 **Moving together:** every device shows the board the table is on (`currentBoard`, stored on the
 game). Only the owner moves it on (**Next board**, on the result screen); there's no Previous or
 Next for anyone else, so nobody gets lost. Everyone else sees "Waiting for Marc to start the next
-board…". In real-cards games, the owner can also confirm **Skip board** before a result is entered.
-The skip and move are saved together. The skipped board stays out of the tally and the score. If
+board…". In any kind of game the owner can also confirm **Skip board** before a result is entered,
+from the board details bubble (tap the board chip at the top left), so it's there on every screen of
+the board, bidding and play included, beside the few-results warning that's the usual reason. A
+board being bid or played on the devices stops: its calls, cards and claim are deleted, and in a game
+played on the devices the next board's auction starts. The skip and move are saved together. The skipped board stays out of the tally and the score. If
 it was the last board, everyone sees that it was skipped. The owner can look back at an earlier
 scored board from the tally (a tap anywhere on its row), to
 correct it; the bottom bar then says **Back to board N** instead of Next board. Other players'
@@ -751,7 +754,7 @@ The schema is `backend/migrations/0001_init.sql`. In short:
   never handed out), `seat` (assigned when play starts).
 - **results**: one row per board per table: `contract`, `declarer`, `tricks`, `entered_by` (slot),
   `updated_at`, `on_devices` (the cards are played on the devices; with `tricks` NULL the board is
-  being played right now). A skipped real-cards board has `contract = 'SKIP'` and no tricks.
+  being played right now). A skipped board has `contract = 'SKIP'`, no tricks and `on_devices = 0`.
 - **plays** (`0004_card_play.sql`): each card played on the devices, in order: `board`, `seq`
   (1–52), `seat` (dummy's when declarer plays it), `card` ("SA"). The snapshot sends every board's
   cards, finished boards' too, for the play review (stage 5 in [BOT.md](BOT.md)); starting a board
@@ -781,7 +784,7 @@ the player with `isCreator`; there's no separate host key.
 | `POST /api/events/:code/players/bot` | Owner | Online games, in the lobby: add a bot (named "Bot") in the next free place → `{ slot }` |
 | `DELETE /api/events/:code/players/bot/:slot` | Owner | In the lobby: take a bot back out |
 | `PUT /api/events/:code/current` | Owner | `{ board }`: move the table to a board; pushed to everyone as `board`. On the devices, starts its auction (refused while another board is being played) |
-| `POST /api/events/:code/skip-board` | Owner | `{ board }`: skip the current unscored real-cards board. Stores `SKIP` with no tricks, moves on if there's another board, and pushes `boardSkipped`. |
+| `POST /api/events/:code/skip-board` | Owner | `{ board }`: skip the current unscored board, in any kind of game (mid-auction or mid-play too, clearing its calls, cards and claim). Stores `SKIP` with no tricks, moves on if there's another board, pushes `boardSkipped`, and in a game played on the devices starts the next board. |
 | `DELETE /api/events/:code/players/me` | A player | Leave the lobby (frees the place). If the creator leaves the lobby, the game is cancelled |
 | `POST /api/events/:code/partnerships` | Owner | `{ seats: { N, E, S, W } }` (one player slot per seat) or `{ random: true }`. Assigns seats and starts play. Online, starts the first auction. Older clients can send `{ partnerSlot }`. |
 | `PUT /api/events/:code/boards/:board` | Owner | Save or correct a result: `{ contract, declarer, tricks }`. `tricks: null` saves just the contract (bidding over, play not); passed out is always complete |

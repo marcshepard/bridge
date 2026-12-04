@@ -955,7 +955,7 @@ describe("the current board", () => {
     expect((await api("PUT", resultPath, { ...contract, tricks: 9 }, creator.playerId)).status).toBe(409);
   });
 
-  it("lets the owner skip the last real-cards board but refuses scored or online boards", async () => {
+  it("lets the owner skip the last real-cards board but refuses scored boards", async () => {
     const { code, creator } = await gameInPlay();
     const skip = (board: number) => api<SkipBoardResponse>("POST", `/events/${code}/skip-board`, { board }, creator.playerId);
     await api("PUT", `/events/${code}/boards/1`, { contract: "3NT", declarer: "N", tricks: 9 }, creator.playerId);
@@ -964,9 +964,32 @@ describe("the current board", () => {
     await api("PUT", `/events/${code}/current`, { board: last }, creator.playerId);
     expect((await skip(last)).json).toMatchObject({ currentBoard: last, skipped: { board: last, tricks: null } });
     expect((await skip(last)).status).toBe(409);
+  });
 
-    const online = await gameInPlay("devices");
-    expect((await api("POST", `/events/${online.code}/skip-board`, { board: 1 }, online.creator.playerId)).status).toBe(409);
+  it("lets the owner skip an online board mid-auction, and starts the next one", async () => {
+    const { code, creator, others } = await gameInPlay("devices");
+    let snap = (await api<EventSnapshot>("GET", `/events/${code}`)).json;
+    const ids = [creator, ...others];
+    const idOf = (seat: Seat) => ids.find((j) => j.slot === snap.players.find((p) => p.seat === seat)!.slot)!.playerId;
+    expect((await api("POST", `/events/${code}/boards/1/calls`, { seq: 1, call: "1NT" }, idOf("N"))).status).toBe(200);
+
+    const skip = await api<SkipBoardResponse>("POST", `/events/${code}/skip-board`, { board: 1 }, creator.playerId);
+    expect(skip.json).toMatchObject({ currentBoard: 2, skipped: { board: 1, contract: "SKIP", tricks: null, onDevices: false } });
+    snap = (await api<EventSnapshot>("GET", `/events/${code}`)).json;
+    expect(snap.calls.filter((k) => k.board === 1)).toEqual([]);
+    expect(snap.results.find((r) => r.board === 1)).toMatchObject({ contract: "SKIP", onDevices: false });
+    expect(snap.results.find((r) => r.board === 2)).toMatchObject({ contract: "", onDevices: true });
+    // The skipped board's auction is over.
+    expect((await api("POST", `/events/${code}/boards/1/calls`, { seq: 2, call: "PASS" }, idOf("E"))).status).toBe(409);
+  });
+
+  it("lets the owner skip a practice board", async () => {
+    const created = await api<JoinedResponse>("POST", "/events/practice", { name: "Marc", game, play: true });
+    const { code, playerId } = created.json;
+    const skip = await api<SkipBoardResponse>("POST", `/events/${code}/skip-board`, { board: 1 }, playerId);
+    expect(skip.json).toMatchObject({ currentBoard: 2, skipped: { board: 1, contract: "SKIP" } });
+    const snap = (await api<EventSnapshot>("GET", `/events/${code}`)).json;
+    expect(snap.results.find((r) => r.board === 2)).toMatchObject({ contract: "", onDevices: true });
   });
 
   it("starts at the start board; only the owner moves it, and everyone is told", async () => {

@@ -3,10 +3,11 @@
 // (HelpTip) with the board details: the game, where the board comes in our game, its results, and
 // the join code, for anyone rejoining. A board with few results (FEW_RESULTS or fewer) or none
 // shows a warning, on the chip and in the bubble, so you know before you bid that its matchpoints
-// rest on few tables, or that there are none.
+// rest on few tables, or that there are none. For the owner, the bubble ends with Skip board (the
+// caller confirms it): the place to leave a board with too few results to be worth playing.
 
 import WarningIcon from "@mui/icons-material/WarningAmberRounded";
-import { Box, Chip, Typography } from "@mui/material";
+import { Box, Button, Chip, Typography } from "@mui/material";
 import { formatJoinCode } from "../labels";
 import { HelpTip } from "./HelpTip";
 
@@ -26,6 +27,10 @@ interface Props {
   title: string;
   /** The game's join code. */
   code: string;
+  /** Skip the board (the owner, before its result): the bubble closes and the caller confirms. */
+  onSkip?: () => void;
+  /** A skip is on its way. */
+  skipping?: boolean;
 }
 
 /** "938 results", "1 result", "no results". */
@@ -33,7 +38,7 @@ export function resultsWords(n: number): string {
   return n === 0 ? "no results" : `${n} ${n === 1 ? "result" : "results"}`;
 }
 
-export function BoardChip({ board, position, boards, results, title, code }: Props) {
+export function BoardChip({ board, position, boards, results, title, code, onSkip, skipping = false }: Props) {
   const few = results !== null && results <= FEW_RESULTS;
   const label = results === null ? `Board ${board}` : `Board ${board} · ${resultsWords(results)}`;
   return (
@@ -52,28 +57,45 @@ export function BoardChip({ board, position, boards, results, title, code }: Pro
         />
       )}
     >
-      <Typography variant="subtitle2" component="p">
-        {title}
-      </Typography>
-      <Box component="span" className="num">
-        Board {board} of {boards}
-        {position !== board && ` (our board ${position})`}
-      </Box>
-      <Box component="span" className="num">
-        {results === null ? "No results: random deals" : `${resultsWords(results).replace(/^no/, "No")} in the original game`}
-      </Box>
-      {few && (
-        // The sign in the warning colour, the words in full-strength text so they read in both modes.
-        <Box component="span" sx={{ display: "flex", gap: 0.5, alignItems: "flex-start", fontWeight: "fontWeightMedium" }}>
-          <WarningIcon fontSize="small" sx={{ color: "warning.main" }} aria-hidden />
-          {results === 0
-            ? "So this board won't be scored against the field: no matchpoints or IMPs."
-            : "So the matchpoints on this board rest on very few tables."}
-        </Box>
+      {(close) => (
+        <>
+          <Typography variant="subtitle2" component="p">
+            {title}
+          </Typography>
+          <Box component="span" className="num">
+            Board {board} of {boards}
+            {position !== board && ` (our board ${position})`}
+          </Box>
+          <Box component="span" className="num">
+            {results === null ? "No results: random deals" : `${resultsWords(results).replace(/^no/, "No")} in the original game`}
+          </Box>
+          {few && (
+            // The sign in the warning colour, the words in full-strength text so they read in both modes.
+            <Box component="span" sx={{ display: "flex", gap: 0.5, alignItems: "flex-start", fontWeight: "fontWeightMedium" }}>
+              <WarningIcon fontSize="small" sx={{ color: "warning.main" }} aria-hidden />
+              {results === 0
+                ? "So this board won't be scored against the field: no matchpoints or IMPs."
+                : "So the matchpoints on this board rest on very few tables."}
+            </Box>
+          )}
+          <Box component="span">
+            Join code <strong className="num">{formatJoinCode(code)}</strong>
+          </Box>
+          {onSkip && (
+            <Button
+              variant="outlined"
+              fullWidth
+              disabled={skipping}
+              onClick={() => {
+                close();
+                onSkip();
+              }}
+            >
+              {skipping ? "Skipping…" : "Skip board"}
+            </Button>
+          )}
+        </>
       )}
-      <Box component="span">
-        Join code <strong className="num">{formatJoinCode(code)}</strong>
-      </Box>
     </HelpTip>
   );
 }

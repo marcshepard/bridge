@@ -68,6 +68,13 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         the table on to the next board, so nobody gets ahead or left behind. Talk the board over first; the owner
         can then open the field and the analysis for everyone to see.
       </Typography>
+      <Typography>
+        To skip a board, for example one with few or no results to compare with, the owner taps the board at the
+        top left (<strong>Board 7 · 2 results</strong>), then <strong>Skip board</strong>, and confirms. This
+        works in every kind of game, before the board's result is in, even in the middle of the bidding or play.
+        Everyone moves to the next board if there is one. The skipped board adds nothing to either side's score
+        and is left out of the tally.
+      </Typography>
 
       <Heading>Playing a board with real cards</Heading>
       <Box component="ol" sx={{ m: 0, pl: 2.5, display: "grid", gap: 1 }}>
@@ -103,9 +110,8 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           Every screen then shows the result.
         </li>
         <li>
-          If the table can't finish a board, the owner taps <strong>Skip board</strong> at the bottom and
-          confirms. Everyone moves to the next board if there is one. The skipped board adds nothing to
-          either side's score and is left out of the tally.
+          If the table can't finish a board, the owner can skip it: tap the board at the top left, then{" "}
+          <strong>Skip board</strong> (see <strong>The owner runs the table</strong> above).
         </li>
         <li>
           The result card says what happened, for example <strong>2♣× by N, made</strong>, with two buttons
@@ -114,7 +120,8 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           four hands (on the <strong>Bidding</strong> tab, under the auction, when the board was played online), North at the top and South at the bottom, each headed with the seat and the player, for
           example <strong>West (Marc)</strong>. Trumps come first in each hand, then the other suits alternating
           colours. Under the result card is the board's <strong>Optimal contract</strong>, for example{" "}
-          <strong>+100: 3♣× by E/W, −1</strong>: tap it for the double dummy (see{" "}
+          <strong>+100: 3♣× by E/W, −1</strong> (when there's more than one, the first is shown followed by "…"):
+          tap it for the double dummy, which lists them all (see{" "}
           <strong>Double dummy and the optimal contract</strong> below). When the source has expert analysis for
           the board, it's with the field (tap your matchpoints), closed until you tap it.
         </li>

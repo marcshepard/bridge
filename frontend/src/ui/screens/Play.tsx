@@ -209,7 +209,9 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
   const position = order.indexOf(board.number);
   const next = order[order.indexOf(tableBoard) + 1] ?? null;
   const skipped = shared?.contract === "SKIP";
-  const canSkip = isOwner && snapshot.mode === "cards" && board.number === tableBoard && !comparison && !skipped;
+  // Skipping the table's board before its result, in any kind of game (from the board details bubble):
+  // a board with too few results to be worth playing, or one the table can't finish.
+  const canSkip = isOwner && board.number === tableBoard && !comparison && !skipped;
   // Carrying on with new partners: an online game with other people in it (not practice), between
   // boards, with a board left. The new game starts from the next board.
   const people = snapshot.players.filter((p) => !p.isBot).length;
@@ -455,7 +457,8 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
           }
         >
           <Typography>
-            This board won't count in the score. {next === null ? "This is the last board." : `Everyone will move to board ${next}.`}
+            This board won't count in the score.{live && " The bidding and play so far will be lost."}{" "}
+            {next === null ? "This is the last board." : `Everyone will move to board ${next}.`}
           </Typography>
         </SheetDialog>
       )}

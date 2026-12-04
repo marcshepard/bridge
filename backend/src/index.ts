@@ -465,14 +465,15 @@ app.put("/events/:code/current", async (c) => {
   return c.json({ board });
 });
 
-/** Leave the current real-cards board unscored and move the table on. */
+/**
+ * Leave the table's board unscored and move the table on, in any kind of game: before its result,
+ * even mid-auction or mid-play on the devices. A game played on the devices starts the next board.
+ */
 app.post("/events/:code/skip-board", async (c) => {
   const event = await loadEvent(c);
   const me = caller(c, await db.getPlayers(c.env.DB, event.code));
   ownerOnly(me, "skip a board");
-  if (event.status !== "playing" || event.mode !== "cards") {
-    throw new HttpError(409, "You can only skip a board in a real-cards game in play");
-  }
+  if (event.status !== "playing") throw new HttpError(409, "You can only skip a board in a game in play");
   const board = (await body<SkipBoardRequest>(c))?.board;
   if (board !== currentBoard(event)) throw new HttpError(409, "The table has already moved on");
   const game = JSON.parse(event.game_json) as GameFileV1;
@@ -482,6 +483,7 @@ app.post("/events/:code/skip-board", async (c) => {
   if (!skipped) throw new HttpError(409, "The board has already been scored or the table has moved on");
   const response: SkipBoardResponse = { currentBoard: next, skipped };
   await push(c, event.code, { type: "boardSkipped", ...response });
+  if (onDevicesMode(event.mode) && next !== board) await startOnDevices(c, event.code, next, me.slot);
   return c.json(response);
 });
 

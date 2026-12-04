@@ -69,6 +69,7 @@ interface Props {
   onEnterResult: () => void;
   /** Enter or change the contract, once the bidding is over (the owner), so everyone sees it during the play. */
   onEnterContract: () => void;
+  /** Skip the board (the owner, before its result): from the board details bubble, on every screen of the board. */
   onSkip?: () => void;
   skipping: boolean;
   skipped: boolean;
@@ -167,6 +168,8 @@ export function PlayBoard(p: Props) {
         results={p.gameHasField ? board.field.reduce((n, f) => n + f.count, 0) : null}
         title={p.title}
         code={p.code}
+        onSkip={p.onSkip}
+        skipping={p.skipping}
       />
       <ScoreChip label={p.tally.label} tone={p.tally.tone} onClick={p.onTally} ariaLabel={p.tally.ariaLabel} />
     </Stack>
@@ -338,7 +341,7 @@ export function PlayBoard(p: Props) {
           sx={{
             display: "grid",
             gap: 1,
-            gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: `repeat(${p.onSkip ? 3 : 2}, minmax(0, 1fr))` },
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
           }}
         >
           <Button variant={p.contract ? "outlined" : "contained"} size="large" fullWidth disabled={p.skipping} onClick={p.onEnterContract}>
@@ -353,17 +356,6 @@ export function PlayBoard(p: Props) {
           >
             Enter the result
           </Button>
-          {p.onSkip && (
-            <Button
-              variant="outlined"
-              fullWidth
-              disabled={p.skipping}
-              onClick={p.onSkip}
-              sx={{ gridColumn: { xs: "1 / -1", sm: "auto" } }}
-            >
-              {p.skipping ? "Skipping…" : "Skip board"}
-            </Button>
-          )}
         </Box>
       )
     ) : (
@@ -481,7 +473,7 @@ export function PlayBoard(p: Props) {
             <ScoreText score={scoreFor(dir, dd.par.nsScore)} />
             {(dd.par.contracts.length > 0 || dd.par.nsScore === 0) && (
               <>
-                : <ParText par={dd.par} />
+                : <ParText par={dd.par} firstOnly />
               </>
             )}
           </DetailButton>

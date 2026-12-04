@@ -65,17 +65,21 @@ export function ResultText({ result }: { result: TableResult }) {
  * The optimal contracts as the result line writes a result: "3♣× by E/W, −1", "4♠ by N/S, made",
  * "6NT by S, made" (only South makes it). Several are joined with "; ". None, with a score of 0, is
  * "Passed out"; with any other score the source gave only the score, so there's nothing to write.
+ * `firstOnly` writes just the first, with "…" when there are more, where space is short (the
+ * results page); the double dummy dialog lists them all.
  */
-export function ParText({ par }: { par: Par }) {
+export function ParText({ par, firstOnly = false }: { par: Par; firstOnly?: boolean }) {
   if (par.contracts.length === 0) return par.nsScore === 0 ? <>Passed out</> : null;
+  const shown = firstOnly ? par.contracts.slice(0, 1) : par.contracts;
   return (
     <span>
-      {par.contracts.map((c, i) => (
+      {shown.map((c, i) => (
         <span key={i}>
           {i > 0 && "; "}
           <ContractText contract={c.contract} /> by {c.by.length === 2 ? `${c.by[0]}/${c.by[1]}` : c.by}, {formatTrickResult(parResult(c))}
         </span>
       ))}
+      {shown.length < par.contracts.length && " …"}
     </span>
   );
 }

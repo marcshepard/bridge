@@ -138,20 +138,29 @@ export async function setStatus(db: D1Database, code: string, status: EventStatu
   await db.prepare("UPDATE events SET status = ? WHERE code = ?").bind(status, code).run();
 }
 
-/** Record the skip and move the table together. A scored board or stale request changes neither. */
+/**
+ * Record the skip and move the table together. A scored board or stale request changes neither.
+ * A board being bid or played on the devices stops there: its calls, cards and claim go.
+ */
 export async function skipBoard(
   db: D1Database, code: string, board: number, next: number, slot: number, updatedAt: string,
 ): Promise<ResultDto | null> {
+  // Only once the board is marked skipped (by this request): a stale one leaves play alone.
+  const skippedOnly = `AND EXISTS (SELECT 1 FROM results WHERE event_code = ? AND board = ? AND contract = 'SKIP')`;
   const [marked] = await db.batch([
     db.prepare(
       `INSERT INTO results (event_code, table_no, board, contract, declarer, tricks, entered_by, updated_at)
        SELECT code, 1, ?, 'SKIP', NULL, NULL, ?, ? FROM events
        WHERE code = ? AND status = 'playing' AND COALESCE(current_board, start_board) = ?
        ON CONFLICT (event_code, table_no, board) DO UPDATE SET
-         contract = excluded.contract, declarer = NULL, entered_by = excluded.entered_by, updated_at = excluded.updated_at
-       WHERE tricks IS NULL AND on_devices = 0 AND contract <> 'SKIP'`,
+         contract = excluded.contract, declarer = NULL, entered_by = excluded.entered_by,
+         updated_at = excluded.updated_at, on_devices = 0
+       WHERE tricks IS NULL AND contract <> 'SKIP'`,
     ).bind(board, slot, updatedAt, code, board),
     db.prepare("UPDATE events SET current_board = ? WHERE code = ? AND changes() = 1").bind(next, code),
+    db.prepare(`DELETE FROM plays WHERE event_code = ? AND board = ? ${skippedOnly}`).bind(code, board, code, board),
+    db.prepare(`DELETE FROM claims WHERE event_code = ? AND board = ? ${skippedOnly}`).bind(code, board, code, board),
+    db.prepare(`DELETE FROM calls WHERE event_code = ? AND board = ? ${skippedOnly}`).bind(code, board, code, board),
   ]);
   return marked?.meta.changes
     ? { board, contract: "SKIP", declarer: null, tricks: null, enteredBy: slot, updatedAt, onDevices: false }
