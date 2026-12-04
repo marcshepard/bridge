@@ -11,13 +11,16 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { type Seat, type Suit, type Vulnerability, SEATS, SEAT_NAMES, SUITS } from "../../core/types";
+import { type Seat, type Suit, type Vulnerability, SEATS, SEAT_NAMES } from "../../core/types";
 import type { Game } from "../../providers/types";
+import { handSuitOrder } from "../labels";
 
 const SUIT_SYMBOLS: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const VUL_WORDS: Record<Vulnerability, string> = { None: "None", NS: "N/S", EW: "E/W", Both: "Both" };
 /** Boards in a row: six fit a 36-board set on one page per seat. Matches the theme's grid. */
 const PER_ROW = 6;
+/** The suits in the app's order, colours alternating (♠ ♥ ♣ ♦), as the players see hands on screen. */
+const SUIT_ORDER = handSuitOrder(null);
 
 /** One seat's sheet: its hand on every board, in rows of six. */
 function SeatSheet({ game, title, seat }: { game: Game; title: string; seat: Seat }) {
@@ -36,7 +39,7 @@ function SeatSheet({ game, title, seat }: { game: Game; title: string; seat: Sea
               <strong>Board {b.number}</strong>
               <div>Dealer: {b.dealer}</div>
               <div>Vul: {VUL_WORDS[b.vul]}</div>
-              {SUITS.map((s) => (
+              {SUIT_ORDER.map((s) => (
                 <div key={s} className={s === "H" || s === "D" ? "hand-records-red" : undefined}>
                   {SUIT_SYMBOLS[s]} <span className="hand-records-cards">{b.hands[seat][s] || "—"}</span>
                 </div>
