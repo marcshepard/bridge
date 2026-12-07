@@ -4,6 +4,14 @@ Robot players: bots that bid and play a seat, and give feedback on a person's bi
 This file has the goals, what's decided, how the bots work, and how they're measured. The bots bid
 with EPBot (Edward Piwowar's bidding engine) and play the cards by sampling with double dummy.
 
+**Scoring: matchpoints.** The app compares each result with the field at matchpoints, as at a club,
+and the bots play for that: a card is chosen for being best on the most deals, so overtricks count.
+The harness's bidding measures are in IMPs, but only as a yardstick for how big a bidding mistake
+is: they compare the bots' contract with an ideal contract or with par, with no field to matchpoint
+against, and IMPs keep one wild board from swamping the average. Playing for IMPs isn't a goal.
+(One loose end: the bots ask EPBot to bid with its IMPs judgement, the default `scoring` in
+`src/epbot/engine.ts`; whether to ask for matchpoints is an open question.)
+
 ## Why
 
 Two reasons to have a bot at the table:
