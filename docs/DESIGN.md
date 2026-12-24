@@ -234,7 +234,7 @@ tablet or computer).
   **online** (bid and play on the devices; see "Playing online" below; `mode: "devices"` in the
   API). The screens call them **Real cards** and **Online**, and the same "?" explains both
   (`GameModeHelp`). There's no default: under its button, Start a game shows a "!" with what's
-  still to do ("Import a game file and choose how you'll play the boards.") until both are done.
+  still to do ("Import a game file and choose how you'll play.") until both are done.
 - **The owner runs the table.** See decision 2.
 - Your matchpoint % and nets (a board's, the tally's) are shown to one decimal, left off when it's
   zero: 96.3%, 62%, +92.6. A net comes from the % as shown, so "96.3 − 3.7" always nets +92.6, and

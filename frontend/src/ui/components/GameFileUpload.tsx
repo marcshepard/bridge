@@ -6,6 +6,7 @@ import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { Alert, Box, Button, Collapse, IconButton, Link, Stack, TextField, Typography } from "@mui/material";
 import { type ReactNode, useState } from "react";
+import { ButtonPicture } from "../controls/ButtonPicture";
 import { ACCEPTED_FILES } from "../../providers/importFile";
 import { latestTcgDate, tcgResultsUrl } from "../../providers/tcgPage";
 import { useInstall } from "../install";
@@ -114,16 +115,16 @@ function TcgSteps({ extra }: { extra?: ReactNode }) {
               {/* The installed app opens links in a small browser of its own, which can't save a page. */}
               <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, display: "grid", gap: 0.5 }}>
                 <li>
-                  Tap <strong>⋮</strong>, then <strong>Open in Chrome</strong>.
+                  Tap <ButtonPicture of="menu" />, then <strong>Open in Chrome</strong>.
                 </li>
                 <li>
-                  Tap <strong>⋮</strong> again, then the download button (<strong>↓</strong>).
+                  Tap <ButtonPicture of="menu" /> again, then the download button (<ButtonPicture of="download" />).
                 </li>
               </Box>
             </>
           ) : platform === "android" ? (
             <>
-              There, in Chrome, save the page: tap <strong>⋮</strong>, then the download button (<strong>↓</strong>).
+              There, in Chrome, save the page: tap <ButtonPicture of="menu" />, then the download button (<ButtonPicture of="download" />).
             </>
           ) : (
             <>

@@ -9,6 +9,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import InstallMobileIcon from "@mui/icons-material/InstallMobile";
 import { Alert, Box, Button, ButtonBase, IconButton, Typography } from "@mui/material";
 import { useState } from "react";
+import { ButtonPicture } from "../controls/ButtonPicture";
 import { profile } from "../../services";
 import { SheetDialog } from "../controls/SheetDialog";
 import { useInstall } from "../install";
@@ -144,7 +145,7 @@ export function InstallBanner({ banner, open, onOpen, onClose }: Props) {
             ) : (
               <Box component="ol" sx={{ m: 0, pl: 2.5, display: "grid", gap: 0.5 }}>
                 <li>
-                  Tap your browser's <strong>⋮</strong> menu.
+                  Tap your browser's <ButtonPicture of="menu" /> menu.
                 </li>
                 <li>
                   Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>). If it says{" "}

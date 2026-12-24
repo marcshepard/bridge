@@ -4,6 +4,7 @@
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { Accordion, AccordionDetails, AccordionSummary, Box, Link, Typography } from "@mui/material";
 import type { ReactNode } from "react";
+import { ButtonPicture } from "../controls/ButtonPicture";
 import { SheetDialog } from "../controls/SheetDialog";
 import { SafariShareStep } from "./SafariShareStep";
 
@@ -318,7 +319,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         <Text>It then opens full screen, like any other app.</Text>
         <List>
           <li>
-            <strong>Android (Chrome):</strong> tap ⋮, then <strong>Install app</strong> or{" "}
+            <strong>Android (Chrome):</strong> tap <ButtonPicture of="menu" />, then <strong>Install app</strong> or{" "}
             <strong>Add to Home screen</strong>.
           </li>
           <li>

@@ -88,7 +88,7 @@ export function StartGame({ open, name, onClose, onCreated, askCard }: Props) {
   // Some boards without results (often the last few of a big game): say which, before anyone plays them.
   const unscored = loaded && !noField ? loaded.game.boards.filter((b) => b.field.length === 0).map((b) => b.number) : [];
   // What's still needed before the game can be created, said under the button.
-  const toDo = [...(loaded ? [] : ["import a game file"]), ...(mode ? [] : ["choose how you'll play the boards"])];
+  const toDo = [...(loaded ? [] : ["import a game file"]), ...(mode ? [] : ["choose how you'll play"])];
   const toDoText = toDo.join(" and ");
 
   return (
