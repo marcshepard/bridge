@@ -71,6 +71,7 @@ backend/                  Cloudflare Worker (Hono + D1 + a Durable Object). The 
   src/seats.ts, ids.ts    seat assignment; join codes and player IDs
   migrations/             D1 schema; add a new numbered file for every schema change
   test/                   API tests, run in the Workers runtime (@cloudflare/vitest-plugin)
+.github/workflows/        Checks every pull request; deploys main (README.md, "Deploying")
 scripts/                  Python data tools (sample-game generator; needs `endplay`)
 docs/DESIGN.md            Design and rationale, plus working notes for a new session
 docs/BACKLOG.md           What's left to build
@@ -88,8 +89,10 @@ docs/BOT.md               The bots: goals, design, stages, and how they're measu
 - `npm run build`: typecheck and production build
 
 In `backend/`: `npm test` (API tests), `npm run typecheck`, `npm run smoke` (end-to-end check
-against a running `npm run dev`), and `npm run deploy` (build and publish to Cloudflare; Marc runs
-it, see "Deploying" in README.md).
+against a running `npm run dev`), `npm run check-live` (is the live site serving this
+build?), and `npm run deploy` (build and publish to Cloudflare). Don't run `deploy`: merging into
+`main` deploys, once GitHub's checks pass (`.github/workflows/check-and-deploy.yml`), and Marc does
+the merging. See "Deploying" in README.md.
 
 `npm run bench` in `frontend/` is the bots' evaluation harness ([docs/BOT.md](docs/BOT.md),
 "Measuring the bots"): `-- run quick` has the bots (EPBot) bid 1,000 deals with the opponents silent

@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "deploy": "npm --prefix ../frontend run build && wrangler d1 migrations apply bridge --remote && wrangler deploy",
     "smoke": "node scripts/smoke.mjs",
+    "check-live": "node scripts/check-live.mjs",
     "ensure-dist": "node -e \"require('fs').mkdirSync('../frontend/dist',{recursive:true})\""
   },
   "dependencies": {

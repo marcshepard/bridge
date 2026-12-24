@@ -53,4 +53,7 @@ console.log(
   `Snapshot: ${snap.status}; players ${snap.players.map((p) => `${p.name} (${p.seat}${p.connected ? ", connected" : ""})`).join(", ")}; ${snap.results.length} result(s)`,
 );
 ws.close();
-console.log(pushed.some((m) => m.type === "result") ? "OK" : "FAILED: no pushed result");
+const ok = pushed.some((m) => m.type === "result");
+console.log(ok ? "OK" : "FAILED: no pushed result");
+// So the automatic checks see the failure too.
+if (!ok) process.exitCode = 1;

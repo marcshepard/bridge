@@ -904,10 +904,11 @@ every other path (`assets` in `backend/wrangler.jsonc`). Free Cloudflare plan: W
 SQLite-backed Durable Objects are all included.
 
 The steps (releasing an update, fixing a failed deploy, logs, and first-time setup) are under
-"Deploying" in the [README](../README.md). `npm run deploy` builds the frontend, applies new
-database migrations to the live database, then uploads the Worker and the frontend. Games in
-progress carry on: the database isn't touched except by new migrations. The nightly clean-up's
-schedule (`triggers` in `wrangler.jsonc`) is set by the same deploy.
+"Deploying" in the [README](../README.md). Merging into `main` deploys: GitHub Actions runs every
+check, then `npm run deploy`, then checks the live site. `npm run deploy` builds the frontend,
+applies new database migrations to the live database, then uploads the Worker and the frontend.
+Games in progress carry on: the database isn't touched except by new migrations. The nightly
+clean-up's schedule (`triggers` in `wrangler.jsonc`) is set by the same deploy.
 
 In the live app, dev mode is off: no "Fill with test players" button, `?as=` is ignored, and the
 backend refuses the test-players endpoint (`ALLOW_TEST_PLAYERS` is "false").
@@ -955,9 +956,9 @@ Context carried over from earlier sessions, so a new session starts with it:
 - **Hosting decisions:** Cloudflare Workers + D1 + Durable Objects, free tier; start on the free
   `bridge-replay.<account>.workers.dev` address. A custom domain later, possibly a subdomain of
   `navia-apps.com` (Marc buys domains from Cloudflare), though he may prefer a new name.
-- **Branches:** work happens on `dev`; `main` is what's deployed. Marc merges, pushes and runs
-  `npm run deploy`. Big changes are staged on a branch of their own first (the switch to EPBot was
-  staged on `bots`).
+- **Branches:** work happens on `dev` (cloud sessions use a `claude/` branch); `main` is what's
+  deployed. Marc merges pull requests into `main`, which deploys them. Big changes are staged on a
+  branch of their own first (the switch to EPBot was staged on `bots`).
 - **Bidding is EPBot's, not ours** (28 November 2026): our own SAYC rules were removed after EPBot
   beat them by about 2 IMPs a board head to head. Don't add bidding rules of our own; a bid we think
   wrong goes to Edward Piwowar. Marc plays SAYC and needs a SAYC engine; no paid servers while the
