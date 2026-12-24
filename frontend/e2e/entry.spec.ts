@@ -60,3 +60,18 @@ test("home, its dialogs and the menu", async ({ page, browser }) => {
   await p.getByRole("tab", { name: "Add more" }).click();
   await checkScreen(p, "13-bidding-system-add", { scrolls: "a long list of settings" });
 });
+
+// The installed app (on the home screen) opens links in a browser of its own, so its steps differ.
+test("getting a game file in the installed app", async ({ browser }) => {
+  const p = await newPlayer(browser, "Ann");
+  await p.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q) => (q.includes("display-mode: standalone") ? ({ ...real(q), matches: true, addEventListener() {}, removeEventListener() {} } as MediaQueryList) : real(q));
+  });
+  await p.reload();
+  await p.getByRole("button", { name: "Start a game" }).click();
+  await p.getByRole("button", { name: "How to get a game file" }).click();
+  await expect(p.getByText(/Come back to Bridge Replay/)).toBeVisible();
+  if (/Android/.test(await p.evaluate(() => navigator.userAgent))) await expect(p.getByText("Open in Chrome")).toBeVisible();
+  await checkScreen(p, "14-file-help-installed");
+});

@@ -75,6 +75,8 @@ export function useInstall() {
     /** The browser offered its install prompt, so one tap installs. */
     canPrompt: deferredPrompt !== null,
     installed: installedThisVisit,
+    /** Running as the installed app: links to other sites open in a cut-down browser inside it. */
+    standalone: isStandalone(),
     platform: platformOf(navigator.userAgent),
     /** A Mac: its keyboard shortcuts use Cmd, not Ctrl. */
     mac: /Macintosh/.test(navigator.userAgent) && platformOf(navigator.userAgent) === "other",

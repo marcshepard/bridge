@@ -12,7 +12,7 @@ duplicate.
 
 ## Words
 
-- Short, and about what to do: "Import a game file and choose how you'll play the boards."
+- Short, and about what to do: "Import a game file and choose how you'll play."
 - Say it once. If the heading or the button says it, don't repeat it in a sentence.
 - No paragraph over 40 words outside the help. One or two short sentences is usual.
 - Nothing about how the app is built: no names of libraries, engines, servers or file internals.
@@ -71,9 +71,14 @@ control. Using only the words on the screen, answer:
 If any answer comes from knowing the design, the screen is wrong: change the screen, not the
 explanation. Do it for the state a newcomer sees first, and after each tap.
 
+A symbol in a sentence ("tap ⋮") is an icon (`ButtonPicture`), never a character: our font lacks most of
+them, so each device draws its own. Text that only just fits a line will wrap on someone's phone:
+shorten it.
+
 **Instructions about something that isn't ours** (a browser, a phone, another site) are facts to check,
 not to remember. Go through each device we support: iPhone and iPad (Safari), Android (Chrome), Windows
-(Chrome, Edge), Mac (Safari, Chrome). Find their documentation or a real example for each, show each
+(Chrome, Edge), Mac (Safari, Chrome), and on phones both in a browser tab and as the installed app,
+where links to other sites open in a cut-down browser inside it. Find their documentation or a real example for each, show each
 person only their own steps, and prefer making the app accept anything over asking people to pick the
 right option. Tell Marc plainly what couldn't be checked.
 

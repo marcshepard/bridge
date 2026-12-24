@@ -6,6 +6,7 @@ import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { Alert, Box, Button, Collapse, IconButton, Link, Stack, TextField, Typography } from "@mui/material";
 import { type ReactNode, useState } from "react";
+import { ButtonPicture } from "../controls/ButtonPicture";
 import { ACCEPTED_FILES } from "../../providers/importFile";
 import { latestTcgDate, tcgResultsUrl } from "../../providers/tcgPage";
 import { useInstall } from "../install";
@@ -66,7 +67,7 @@ const shortDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString
  * leaves for their site: a phone shows one site at a time.
  */
 function TcgSteps({ extra }: { extra?: ReactNode }) {
-  const { platform, mac } = useInstall();
+  const { platform, mac, standalone } = useInstall();
   const [latest] = useState(() => latestTcgDate(new Date()));
   const [date, setDate] = useState(latest);
   // A half-typed date is "", and a computer's keyboard can type one past the latest.
@@ -91,7 +92,7 @@ function TcgSteps({ extra }: { extra?: ReactNode }) {
           />
         </li>
         <li>
-          Open that day's results on the Common Game's site.{" "}
+          Open that day's results on their site.{" "}
           {platform === "ios" ? (
             <>
               There, in Safari, save the page:
@@ -101,15 +102,29 @@ function TcgSteps({ extra }: { extra?: ReactNode }) {
                 </li>
                 <li>
                   Tap <strong>Options</strong>, <strong>Web Archive</strong>, <strong>Done</strong>.
+                  {standalone && " No Options? Open the page in Safari first."}
                 </li>
                 <li>
                   Tap <strong>Save to Files</strong>, then <strong>Save</strong>.
                 </li>
               </Box>
             </>
+          ) : platform === "android" && standalone ? (
+            <>
+              There:
+              {/* The installed app opens links in a small browser of its own, which can't save a page. */}
+              <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, display: "grid", gap: 0.5 }}>
+                <li>
+                  Tap <ButtonPicture of="menu" />, then <strong>Open in Chrome</strong>.
+                </li>
+                <li>
+                  Tap <ButtonPicture of="menu" /> again, then the download button (<ButtonPicture of="download" />).
+                </li>
+              </Box>
+            </>
           ) : platform === "android" ? (
             <>
-              There, in Chrome, save the page: tap <strong>⋮</strong>, then the download button (<strong>↓</strong>).
+              There, in Chrome, save the page: tap <ButtonPicture of="menu" />, then the download button (<ButtonPicture of="download" />).
             </>
           ) : (
             <>
@@ -130,7 +145,7 @@ function TcgSteps({ extra }: { extra?: ReactNode }) {
           </Box>
         </li>
         <li>
-          Come back to this page, tap <strong>Import game file</strong> above, and pick the page you saved.
+          Come back to {standalone ? "Bridge Replay" : "this page"}, tap <strong>Import game file</strong> above, and pick the page you saved.
           {platform === "android" && (
             <>
               {" "}
