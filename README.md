@@ -142,35 +142,47 @@ https://bridge-replay.navia-apps.workers.dev. How that's set up is under "Deploy
 
 ### Releasing an update
 
-Work happens on `dev`; `main` is what's live. From the repo root, once `dev` is committed and its
-tests pass:
+`main` is what's live. Merging a pull request into `main` deploys it, so it can all be done from a
+phone:
 
-```bash
-git checkout main
-git merge --ff-only dev
-git push origin main dev
-git checkout dev
-```
+1. Open the pull request on GitHub and wait for its checks to go green: type checks, all the
+   frontend and backend tests, a build and the smoke test. "Point out database changes" warns when
+   merging would change the live database.
+2. Merge it, with **Create a merge commit**. That's the approval to deploy, including any database
+   changes.
+3. GitHub runs the checks again on `main`, then deploys and checks the live site: that it serves the
+   new build, and that the API and database answer. Watch it in the repo's **Actions** tab; GitHub
+   emails you if it fails.
 
-Then deploy, in `backend/`:
-
-```bash
-npm run deploy
-```
-
-It does three things, in order, and stops at the first that fails:
+The workflow is [.github/workflows/check-and-deploy.yml](.github/workflows/check-and-deploy.yml).
+The deploy itself is `npm run deploy` in `backend/`, which does three things in order and stops at
+the first that fails:
 
 1. Builds the frontend (`frontend/dist`).
-2. Applies any new database migrations to the live database. It lists them and asks you to
-   confirm: type `y`. Games in progress keep their data.
-3. Uploads the Worker and the frontend. The output ends with the address and the nightly
-   clean-up schedule (`0 3 * * *`).
+2. Applies any new database migrations to the live database. Games in progress keep their data.
+3. Uploads the Worker and the frontend, and sets the nightly clean-up schedule (`0 3 * * *`).
 
-Check the live site afterwards (a hard refresh, or reopen the installed app).
+You can still run it from a computer, on an up-to-date `main`; there it lists any migrations and
+asks you to confirm (type `y`). `npm run check-live` checks the live site afterwards.
+
+### Setting up automatic deploys
+
+Once only (and again if the token expires). It works in a phone's browser:
+
+1. In the Cloudflare dashboard, open **My Profile → API Tokens → Create Token** and use the **Edit
+   Cloudflare Workers** template. Add one more permission: **Account · D1 · Edit**. Under Account
+   Resources, choose only the account the app is on. Create the token and copy it.
+2. In the GitHub repo, open **Settings → Secrets and variables → Actions → New repository secret**.
+   Name it `CLOUDFLARE_API_TOKEN` and paste the token as its value.
+
+Never put the token in a file, a chat or a commit.
 
 ### If the deploy fails
 
-- **"The given account is not valid or is not authorized to access this service [code: 7403]"**,
+- **On GitHub**, open the failed run in the **Actions** tab to see which step failed. If it's the
+  Cloudflare token (missing, expired or without the D1 permission), replace it as in "Setting up
+  automatic deploys", then choose **Re-run failed jobs**.
+- **From a computer: "The given account is not valid or is not authorized to access this service [code: 7403]"**,
   or any other sign-in error: wrangler's saved Cloudflare sign-in has expired. Sign in again (it
   opens your browser), then rerun `npm run deploy`:
 
