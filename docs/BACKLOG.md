@@ -15,8 +15,6 @@ these are left:
   move details to a "?" on the screen they're about.
 - **One name for the bidding card.** Home says "Bidding card: Not configured", the menu "Bidding
   system", practice "Configure bidding system".
-- **The bidding system screen** is over three phone screens long. Show the few choices most people make,
-  with the rest behind a button.
 
 ## Rate limiting
 

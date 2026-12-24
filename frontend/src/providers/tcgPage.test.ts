@@ -6,7 +6,7 @@ import { tableResult } from "../core/contract";
 import { parseGameFile } from "./gameFile";
 import { fileToGameFile } from "./importFile";
 import { looksLikeMhtml, mhtmlToHtml } from "./mhtml";
-import { looksLikeTcgPage, tcgPageToGameFile } from "./tcgPage";
+import { looksLikeTcgPage, tcgPageToGameFile, latestTcgDate, tcgResultsUrl } from "./tcgPage";
 import { looksLikeWebArchive, webArchiveToHtml } from "./webarchive";
 
 // A cut-down page with the same markup as a saved Common Game results page. The deals, scores and
@@ -313,5 +313,16 @@ describe.skipIf(!existsSync(REAL_WEBARCHIVE))("Common Game page saved by an iPad
     expect(game.boards[0]!.field.reduce((n, f) => n + f.count, 0)).toBe(1407);
     expect(game.boards.every((b) => b.field.length > 0)).toBe(true);
     expect(game.warnings).toEqual([]);
+  });
+});
+
+describe("opening a day's results page", () => {
+  it("links to the day's page", () => {
+    expect(tcgResultsUrl("2026-10-06")).toBe("https://thecommongame.com/Results/20261006Rank.html");
+  });
+
+  it("offers nothing newer than two days ago, across a new year too", () => {
+    expect(latestTcgDate(new Date(2026, 11, 24, 0, 5))).toBe("2026-12-22");
+    expect(latestTcgDate(new Date(2027, 0, 1, 23, 55))).toBe("2026-12-30");
   });
 });

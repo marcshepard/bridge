@@ -267,9 +267,19 @@ the page back after longer than that also goes Home. Starting or joining a game 
 **Leave game** stops it being current.
 
 **Start a game:** import a PBN file or a saved Common Game results page (see "Data sources"),
+with **Where do I get one?** beside it (below),
 choose **how the boards are played** (Real cards / Online, with a "?" explaining each), and
 choose the starting board. The app creates the game and shows its **join code** with a share
 button. It then goes to the lobby.
+
+**Where do I get one?** gets a Common Game page with as little back and forth as a phone allows: pick the
+day, read the two or three taps for saving on this device, and **Open the results page** opens that
+day's page. On return the panel says what to do next (pick the file; what to do if there was no page).
+We only make the link: the player's browser opens the page, and the backend never fetches it. The
+latest day offered is two days ago, so it's never a game still being played. Looked at and dropped:
+having the backend fetch it (their bot protection, and permission); the phone's share menu sending the
+saved file to the app (only Android has it, and only once installed); copy and paste (loses the page's
+structure).
 
 **Join a game:** enter the code (or open a shared link). Goes to the lobby. In the lobby, when the
 owner is away or the name you're joining with is the owner's, it first asks: **Join as Marc
@@ -944,6 +954,14 @@ Context carried over from earlier sessions, so a new session starts with it:
     around it; Marc saves pages himself and imports them. He emailed TCG (via
     sara@thecommongame.com) asking for archived-set downloads with their blessing (archived sets
     only, never live games); no reply recorded yet.
+  - **Importing a Common Game is a P1 scenario** (Marc, 24 December 2026): it's how most games start, on
+    a phone too. Their bot protection is strong and turns away any automated visitor, so no check of
+    ours can reach the real pages: the play-throughs use a stand-in. After changing anything on this
+    path (the link, the saving steps, the importer), ask Marc to try it once on a phone.
+  - A day's results page is at `https://thecommongame.com/Results/YYYYMMDDRank.html` (seen for 2023 and
+    2024 dates in a web search; an automated check of 2026 dates was refused by the bot protection, so
+    not confirmed). The 299er page's address isn't known, so the app sends people to the
+    site for it.
   - The TCG page's own "Download Board N PBN" links say "download unavailable".
   - Samples in `private/`: `The Common Game Top 50 Page.html` (the regular archive's results page
     for Fri 16 Oct 2026, saved with the in-app steps; the main test page) and

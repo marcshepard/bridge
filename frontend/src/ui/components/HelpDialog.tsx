@@ -35,7 +35,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         <Box component="ol" sx={{ m: 0, pl: 2.5, display: "grid", gap: 1 }}>
           <li>
             <strong>Start a game:</strong> one person, the game's <strong>owner</strong>, imports the game: a PBN
-            file, or a Common Game results page saved from your browser. They choose how you'll play the boards:
+            file, or a past Common Game (<strong>Where do I get one?</strong> has the steps). They choose how you'll play the boards:
             with <strong>real cards</strong> (everyone needs their own deck) or <strong>online</strong> (no
             cards needed). They get a join code to share with the others.
           </li>

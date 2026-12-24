@@ -25,6 +25,17 @@ export function looksLikeTcgPage(text: string): boolean {
   return text.includes('id="board_setup_dealer"') && /id="board_\d+_setup_north"/.test(text);
 }
 
+/** Where the Common Game keeps a day's results ("2026-10-16" → …/Results/20261016Rank.html): opened by the player, never fetched by us. */
+export function tcgResultsUrl(isoDate: string): string {
+  return `https://thecommongame.com/Results/${isoDate.replace(/-/g, "")}Rank.html`;
+}
+
+/** The latest day to offer: two days back, so it's never a game that's still being played somewhere. */
+export function latestTcgDate(now: Date): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 const SEAT_IDS: Record<Seat, string> = { N: "north", E: "east", S: "south", W: "west" };
 const SUIT_ORDER = ["spade", "heart", "diamond", "club"] as const;
 
