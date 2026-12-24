@@ -121,9 +121,8 @@ export function StartGame({ open, name, onClose, onCreated, askCard }: Props) {
           onFile={(f) => void load(f)}
           extraHelp={
             <Typography variant="body2" sx={{ mt: 1 }}>
-              If you start the game on a computer and want to play on your phone instead, join the game from your
-              phone with the code and choose <strong>Join as</strong> yourself <strong>(owner)</strong>. If the game is
-              still open on the computer, tap <strong>Allow</strong> there.
+              Starting on a computer but playing on your phone? Join from your phone with the code, as yourself{" "}
+              <strong>(owner)</strong>. If the computer asks, tap <strong>Allow</strong>.
             </Typography>
           }
         />

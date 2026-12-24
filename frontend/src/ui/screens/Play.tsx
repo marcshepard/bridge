@@ -429,7 +429,7 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
           onClose={() => setDialog(null)}
           actions={
             <>
-              <Button onClick={() => setDialog(null)}>Cancel</Button>
+              <Button color="inherit" onClick={() => setDialog(null)}>Cancel</Button>
               <Button variant="contained" onClick={() => void newPartners()}>
                 Start new game
               </Button>
@@ -437,9 +437,8 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
           }
         >
           <Typography>
-            This game ends here, and a new one starts at board {next}, with the same boards. Everyone here is asked to
-            join it, and you choose the seats in its lobby as usual. This game's tally is kept: each game shows in
-            everyone's game history.
+            This game ends and a new one starts at board {next}. Everyone is asked to join it, then you choose the
+            seats. This game's score stays in <strong>Your games</strong>.
           </Typography>
         </SheetDialog>
       )}
@@ -451,7 +450,7 @@ export function Play({ snapshot, game, seat, onSaved, onMoved, onSkipped, onCall
           onClose={() => setDialog(null)}
           actions={
             <>
-              <Button onClick={() => setDialog(null)}>Cancel</Button>
+              <Button color="inherit" onClick={() => setDialog(null)}>Cancel</Button>
               <Button variant="contained" onClick={() => void skip()}>Skip board</Button>
             </>
           }

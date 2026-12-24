@@ -3,6 +3,11 @@ dist/
 coverage/
 __pycache__/
 *.log
+
+# The play-throughs' screenshots and reports (frontend/e2e)
+test-results/
+playwright-report/
+
 .DS_Store
 .vscode/*
 !.vscode/tasks.json

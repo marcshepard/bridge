@@ -70,7 +70,7 @@ export function AppHeader({ name, onHelp, onHome, onLeaveGame, onInstall, onSyst
     if (mode === "system") setMode("light");
   }, [mode, setMode]);
   const menuId = useId();
-  const initial = name.trim().charAt(0).toUpperCase() || "?";
+  const initial = name.trim().charAt(0).toUpperCase();
 
   return (
     // Static: the app fills the window and only the screen below scrolls (see App.tsx).
@@ -136,7 +136,8 @@ export function AppHeader({ name, onHelp, onHome, onLeaveGame, onInstall, onSyst
           size="large"
           sx={{ p: 0.5 }}
         >
-          <Avatar>{initial}</Avatar>
+          {/* No name yet: MUI's person icon, not a "?", which is Help. */}
+          <Avatar>{initial || undefined}</Avatar>
         </IconButton>
       </Toolbar>
 

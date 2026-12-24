@@ -401,7 +401,7 @@ export function SeatHand({
         variant="subtitle2"
         component="h3"
         noWrap
-        sx={{ px: 1, py: 0.5, bgcolor: "action.hover", borderBottom: 1, borderColor: "divider", textAlign: "center" }}
+        sx={{ px: 1, py: { xs: 0.25, sm: 0.5 }, bgcolor: "action.hover", borderBottom: 1, borderColor: "divider", textAlign: "center" }}
       >
         {title ?? (
           <>
@@ -410,7 +410,7 @@ export function SeatHand({
         )}
       </Typography>
       {/* Centred as a block, with the suits lined up on the left inside it. */}
-      <Box sx={{ width: "fit-content", maxWidth: 1, mx: "auto", px: 1, py: 1 }}>
+      <Box sx={{ width: "fit-content", maxWidth: 1, mx: "auto", px: 1, py: { xs: 0.5, sm: 1 } }}>
         <Hand hand={hand} trump={trump} size="diagram" />
       </Box>
     </>

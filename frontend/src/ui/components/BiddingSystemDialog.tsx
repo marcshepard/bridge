@@ -193,9 +193,8 @@ export function BiddingSystemDialog(props: Props) {
       {editing ? (
         <>
           <Typography sx={{ mb: 2 }}>
-            Set the card the way you play: the bidding review, hints, and bot partners all use your card. The bidding engine uses
-            Edward Piwowar's EPBot. The dots beside each convention show its level: ● Basic, ●● Intermediate, ●●●
-            Advanced.
+            Set it to how you play. Bot partners bid by it, and hints and reviews judge your bids by it. Levels: ● Basic,
+            ●● Intermediate, ●●● Advanced.
           </Typography>
           {props.notes?.map((note, i) => (
             <Alert key={i} severity="warning" sx={{ mb: 2 }}>
@@ -305,7 +304,7 @@ function Summary({ card, who }: { card: SystemSettings; who?: string }) {
   const other = changes.filter((c) => c.kind === "field" && SETTING_FIELDS.find((f) => f.key === c.key)?.kind === "choice");
   const list = (cs: CardChange[]) => cs.map((c) => changeWords(c, card)).join(", ");
   const levelMeans =
-    level === "advanced" ? "everything EPBot plays in this system" : level === "intermediate" ? `every ${levelDotsText("basic")} and ${levelDotsText("intermediate")} convention` : `every ${levelDotsText("basic")} convention`;
+    level === "advanced" ? "everything the bots play in this system" : level === "intermediate" ? `every ${levelDotsText("basic")} and ${levelDotsText("intermediate")} convention` : `every ${levelDotsText("basic")} convention`;
   return (
     <Box sx={{ mt: 2, mb: 1 }}>
       <Button
@@ -552,7 +551,7 @@ function StartOver({ card, onStart }: { card: SystemSettings; onStart: (c: Syste
             >
               Start over from {LEVEL_WORDS[level]}
             </Button>
-            <Button onClick={() => setAsking(false)}>Cancel</Button>
+            <Button color="inherit" onClick={() => setAsking(false)}>Cancel</Button>
           </Stack>
         </>
       )}

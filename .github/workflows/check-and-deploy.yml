@@ -1,5 +1,6 @@
 # Checks every change, and deploys main when its checks pass (README.md, "Deploying").
-# Merging into main is the approval to deploy, including any new database migrations.
+# Merging into main deploys, including any new database migrations. If the live site then fails its
+# check, the deploy is undone.
 name: Check and deploy
 
 on:
@@ -67,6 +68,35 @@ jobs:
           done
           npm run smoke -- 8787 || { cat "$RUNNER_TEMP/backend.log"; exit 1; }
 
+  play-throughs:
+    name: Play-throughs in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: backend
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run e2e
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: frontend/test-results
+          retention-days: 14
+
   migrations:
     name: Point out database changes
     if: github.event_name == 'pull_request'
@@ -84,13 +114,13 @@ jobs:
           if [ -z "$files" ]; then
             echo "No database changes." | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning title=Changes the live database::Merging applies these, and undoing the deploy won't undo them: $(echo $files)"
+            echo "::warning title=Changes the live database::Merging applies these, and undoing a deploy won't undo them, so the version live now must still work with them: $(echo $files)"
             { echo "**Merging changes the live database:**"; echo; echo "$files" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
           fi
 
   deploy:
     name: Deploy to the live site
-    needs: [frontend, backend]
+    needs: [frontend, backend, play-throughs]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -114,7 +144,24 @@ jobs:
       - run: npm ci
       - run: npm ci
         working-directory: frontend
+      - name: Note which version is live now
+        id: before
+        run: |
+          version=$(npx wrangler deployments status --json | jq -re '.versions | max_by(.percentage).version_id')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - run: npm run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - run: npm run check-live
+      - name: Check the live site
+        id: live
+        run: npm run check-live
+      # The run still fails, so GitHub emails about it.
+      - name: Undo the deploy
+        if: failure() && steps.live.outcome == 'failure'
+        run: |
+          npx wrangler rollback "${{ steps.before.outputs.version }}" --message "The live check failed on ${GITHUB_SHA::7}" --yes
+          echo "::error::The live site failed its check, so it was put back to the version before. Database changes stay."
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

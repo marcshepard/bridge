@@ -1,10 +1,12 @@
 // "Install to home screen" on phones and tablets (dev builds show it on a computer too), shown under
-// the header until the app is installed. Tapping anywhere on it opens a dialog that installs it, or
+// the header on Home until the app is installed (never in a game, where it would push your cards off a
+// phone's screen). Tapping anywhere on it opens a dialog that installs it, or
 // explains how. Installing is optional, so the banner has a close button, and once closed it stays
 // closed on that browser (remembered in the profile); the dialog's "Not now" hides it for this visit
 // only. The avatar menu's "Install to home screen" opens the same dialog (`open`), on any device.
 
 import CloseIcon from "@mui/icons-material/Close";
+import InstallMobileIcon from "@mui/icons-material/InstallMobile";
 import { Alert, Box, Button, ButtonBase, IconButton, Typography } from "@mui/material";
 import { useState } from "react";
 import { profile } from "../../services";
@@ -13,13 +15,15 @@ import { useInstall } from "../install";
 import { SafariShareStep } from "./SafariShareStep";
 
 interface Props {
+  /** Show the banner here (Home only); the dialog can open anywhere. */
+  banner: boolean;
   /** The install dialog is open (from the banner or the avatar menu). */
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
 }
 
-export function InstallBanner({ open, onOpen, onClose }: Props) {
+export function InstallBanner({ banner, open, onOpen, onClose }: Props) {
   const install = useInstall();
   // Closed on this browser before, or "Not now" this visit.
   const [hidden, setHidden] = useState(() => profile.installBannerClosed());
@@ -34,7 +38,7 @@ export function InstallBanner({ open, onOpen, onClose }: Props) {
     onClose();
     setHidden(true);
   };
-  const showBanner = install.suggest && !hidden;
+  const showBanner = banner && install.suggest && !hidden;
 
   return (
     <>
@@ -43,22 +47,19 @@ export function InstallBanner({ open, onOpen, onClose }: Props) {
           {/* The whole banner is the button. */}
           <ButtonBase onClick={onOpen} sx={{ display: "block", width: "100%" }}>
             <Alert
-              severity="warning"
-              variant="filled"
+              // A tip, not a warning.
+              severity="info"
+              icon={<InstallMobileIcon />}
               square
-              // Gold (the theme's secondary colour): stands out from the page and sits well with the green header.
               sx={{
                 justifyContent: "center",
                 alignItems: "center",
-                bgcolor: "secondary.main",
-                color: "secondary.contrastText",
-                "& .MuiAlert-icon": { color: "inherit" },
                 "& .MuiAlert-message": { textAlign: "center" },
                 // Room for the close button, so the text stays centred clear of it.
                 px: 7,
               }}
             >
-              Install to home screen for the best experience
+              Install to home screen
             </Alert>
           </ButtonBase>
           {/* Outside the banner's button, so closing doesn't open the dialog. */}
@@ -73,7 +74,6 @@ export function InstallBanner({ open, onOpen, onClose }: Props) {
               right: (t) => t.spacing(1),
               top: "50%",
               transform: "translateY(-50%)",
-              color: "secondary.contrastText",
             }}
           >
             <CloseIcon />

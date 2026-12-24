@@ -380,7 +380,6 @@ export function App() {
         onStart={() => setDialog("start")}
         onJoin={() => setDialog("join")}
         onPractice={() => void askCard().then((chosen) => chosen && setDialog("practice"))}
-        onHelp={() => setDialog("help")}
         card={profile.hasBiddingSystem() ? cardWords(mySystem) : null}
         // No card yet: "How do you play?" first, rather than the whole page.
         onCard={() => (profile.hasBiddingSystem() ? setSystemOpen(true) : void askCard(false))}
@@ -484,7 +483,7 @@ export function App() {
         }
         reconnecting={reconnecting}
       />
-      <InstallBanner open={dialog === "install"} onOpen={() => setDialog("install")} onClose={() => setDialog(null)} />
+      <InstallBanner banner={!code} open={dialog === "install"} onOpen={() => setDialog("install")} onClose={() => setDialog(null)} />
       <BotHintsContext.Provider value={botHints}>
         <ConfirmBidsContext.Provider value={confirmBids}>{page}</ConfirmBidsContext.Provider>
       </BotHintsContext.Provider>

@@ -3,14 +3,39 @@
 Guidance for AI coding agents (Claude Code, Codex, Copilot and others) working in this repo.
 `CLAUDE.md` just points here. Keep this file as the single source of agent instructions.
 
-## Only change what you're asked to change
+## How changes are made
 
-**Don't create, edit, move or delete any file unless the user has asked for that change.**
+**Marc doesn't review changes.** What he asks for, you build, check, release and then tell him about.
+Being careful is your job, not his.
 
-- If the user reports a problem or asks a question, diagnose it and explain the fix, then wait
-  for them to say go ahead. Don't apply the fix yourself.
-- If you spot something else worth changing while you work, mention it and don't do it.
-- Keep each change to exactly what was asked. Related improvements are suggestions, not edits.
+1. **Decide.** Settle details yourself, by [docs/UX.md](docs/UX.md) and the rules below. Ask only when
+   the request could mean very different things, or for something under "Ask first".
+2. **Build** exactly what was asked. If you spot something else worth changing, mention it and don't
+   do it. A question gets an answer, not a change; a reported problem gets fixed.
+3. **Check it yourself.** Read your own diff as a reviewer would. For anything players see, go through
+   docs/UX.md with the screenshots, as a new user.
+4. **Release.** Open a pull request into `main`. When every check is green, merge it with a merge
+   commit, watch the deploy finish, and check the live site. Never merge with a check failing or
+   skipped, or weaken a check to get it through. If the deploy fails, fix it or revert.
+5. **Tell him afterwards**, briefly and in plain words: what's different and where to look. Send
+   screenshots of the screens that changed. Say so if the database changed, and how.
+
+**Ask first** about anything that would:
+
+- delete or change players' existing data, or end games in progress;
+- cost money, or add a new outside service;
+- weaken security or privacy, or share anyone's data;
+- remove a feature, or change the app's direction beyond what he asked.
+
+### Database changes
+
+Keep the schema simple. Before changing it, ask: is this really necessary? Is there a simpler way that
+meets the need (something already stored, or worked out when it's needed, or kept on the device)? If
+it's still needed, use your judgement, and give a summary afterwards.
+
+Only add: a new table, or a column that can be empty or has a default. The version that's live now
+must still work with the new schema, because undoing a deploy doesn't undo a migration. Dropping or
+rewriting a column that holds data is "Ask first".
 
 ## Starting a new session
 
@@ -62,6 +87,7 @@ frontend/                 Vite + React 19 + MUI 9 + TypeScript (strict). All fro
   src/ui/                 React screens/components (MUI). No data access except via services.ts.
     theme.ts              MUI theme: palette (light + dark), typography, component defaults
     controls/             Shared UI controls built on MUI. Reuse these before writing new UI.
+  e2e/                    Play-throughs in a real browser, on three screen sizes (docs/UX.md)
   public/games/           The synthetic sample game (used by tests and `npm run smoke`)
 backend/                  Cloudflare Worker (Hono + D1 + a Durable Object). The API for shared games.
   src/index.ts            routes; validation reuses frontend/src/core and providers/gameFile.ts
@@ -75,6 +101,7 @@ backend/                  Cloudflare Worker (Hono + D1 + a Durable Object). The 
 scripts/                  Python data tools (sample-game generator; needs `endplay`)
 docs/DESIGN.md            Design and rationale, plus working notes for a new session
 docs/BACKLOG.md           What's left to build
+docs/UX.md                What every screen must be like, and how to check it
 docs/BOT.md               The bots: goals, design, stages, and how they're measured (the harness)
 .vscode/tasks.json        Install, start frontend/backend/both, tests, build, generate sample game
 ```
@@ -87,12 +114,13 @@ docs/BOT.md               The bots: goals, design, stages, and how they're measu
 - `npm test`: unit tests (Vitest). See "When to run tests" below.
 - `npm run typecheck`: `tsc --noEmit`
 - `npm run build`: typecheck and production build
+- `npm run e2e`: build, then play the app through in a browser; screenshots in `test-results/screens/`
+  (needs `npm install` in `backend/` too, and once per computer `npx playwright install chromium`)
 
 In `backend/`: `npm test` (API tests), `npm run typecheck`, `npm run smoke` (end-to-end check
 against a running `npm run dev`), `npm run check-live` (is the live site serving this
 build?), and `npm run deploy` (build and publish to Cloudflare). Don't run `deploy`: merging into
-`main` deploys, once GitHub's checks pass (`.github/workflows/check-and-deploy.yml`), and Marc does
-the merging. See "Deploying" in README.md.
+`main` deploys, once GitHub's checks pass (`.github/workflows/check-and-deploy.yml`). See "Deploying" in README.md.
 
 `npm run bench` in `frontend/` is the bots' evaluation harness ([docs/BOT.md](docs/BOT.md),
 "Measuring the bots"): `-- run quick` has the bots (EPBot) bid 1,000 deals with the opponents silent
@@ -112,16 +140,12 @@ From the repo root: `python scripts/make_sample_game.py` regenerates the sample 
 
 ### When to run tests
 
-Marc tests each change by hand first. Until Marc says the manual tests have passed:
+While building, run a type check and the test files that cover what you changed
+(e.g. `npx vitest run src/providers/tcgPage.test.ts`). Add or update tests with every change; a bug fix
+gets a test that fails without it.
 
-- Run only a type check and **targeted** tests: the test files that cover what you changed
-  (e.g. `npx vitest run src/providers/tcgPage.test.ts`). Add or update tests for the change as usual.
-- Don't run the full suites (`npm test` in `frontend/` and `backend/`), `npm run smoke`, or browser
-  play-throughs.
-
-Run the full suites (and the smoke test, if the backend changed) only when Marc explicitly asks, or
-when checking in, and before a check-in only if the change could affect more than the targeted
-tests covered. Always say which tests you did and didn't run.
+Before merging, everything passes: `npm test` in `frontend/` and `backend/`, `npm run e2e`, and the
+smoke test. GitHub runs them all on the pull request.
 
 ## Rules of the road
 

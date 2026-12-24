@@ -3,9 +3,20 @@
 What's left to build. How the app works is in [DESIGN.md](DESIGN.md); what was built, and ideas
 that were looked at and dropped, are in the git history.
 
-Work happens on `dev`; `main` is what's deployed. To take something on: agree the UX with Marc,
-build it, Marc tests it by hand, then commit, and take it out of this file. Feedback from the bridge
-group is handled the same way when it arrives.
+Marc picks what to take on; how it's then built and released is in [AGENTS.md](../AGENTS.md), "How
+changes are made". Take it out of this file when it's done.
+
+## Clearer screens
+
+From a look at every screen against [UX.md](UX.md) (December 2026). What a check can catch is fixed;
+these are left:
+
+- **Shorter help.** The topics together are about 5,600 words. Cut each to what a newcomer needs, and
+  move details to a "?" on the screen they're about.
+- **One name for the bidding card.** Home says "Bidding card: Not configured", the menu "Bidding
+  system", practice "Configure bidding system".
+- **The bidding system screen** is over three phone screens long. Show the few choices most people make,
+  with the rest behind a button.
 
 ## Rate limiting
 

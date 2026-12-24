@@ -301,23 +301,33 @@ app.get("/events/:code", async (c) => {
   return c.json(snapshot);
 });
 
+/**
+ * Put a player in the next free place. Friends often tap the invite at the same moment, so when
+ * someone else takes that place first, try the next one: only a full game turns anyone away.
+ */
+async function takeFreeSlot(c: Ctx, code: string, row: (slot: number) => db.PlayerRow): Promise<number> {
+  for (;;) {
+    const slot = nextFreeSlot(await db.getPlayers(c.env.DB, code));
+    if (slot === null) throw new HttpError(409, "This game already has 4 players");
+    try {
+      await db.insertPlayer(c.env.DB, code, row(slot), nowIso());
+      return slot;
+    } catch (e) {
+      // Each retry means someone else got in, so this ends: there are only 4 places.
+      if (!String(e).includes("UNIQUE")) throw e;
+    }
+  }
+}
+
 /** Join a game that hasn't started yet. */
 app.post("/events/:code/players", async (c) => {
   const event = await loadEvent(c);
   const req = await body<JoinRequest>(c);
   const name = cleanName(req.name);
   if (event.status !== "lobby") throw new HttpError(409, "This game has already started");
-  const players = await db.getPlayers(c.env.DB, event.code);
-  const slot = nextFreeSlot(players);
-  if (slot === null) throw new HttpError(409, "This game already has 4 players");
-
   const playerId = newPlayerId();
-  try {
-    await db.insertPlayer(c.env.DB, event.code, { player_id: playerId, slot, name, is_creator: 0, is_bot: 0, no_app: 0, seat: null, system_json: systemJson(req.system) }, nowIso());
-  } catch (e) {
-    if (String(e).includes("UNIQUE")) throw new HttpError(409, "Someone else just took that place; try again");
-    throw e;
-  }
+  const system_json = systemJson(req.system);
+  const slot = await takeFreeSlot(c, event.code, (slot) => ({ player_id: playerId, slot, name, is_creator: 0, is_bot: 0, no_app: 0, seat: null, system_json }));
   await push(c, event.code, { type: "players" });
   return c.json<JoinedResponse>({ code: event.code, playerId, slot }, 201);
 });
@@ -334,15 +344,7 @@ app.post("/events/:code/players/no-app", async (c) => {
   if (event.mode !== "cards") throw new HttpError(409, "Players without the app can only join games played with real cards");
   if (event.status !== "lobby") throw new HttpError(409, "This game has already started");
   const name = cleanName((await body<JoinRequest>(c)).name);
-  const slot = nextFreeSlot(players);
-  if (slot === null) throw new HttpError(409, "This game already has 4 players");
-  const row = { player_id: newPlayerId(), slot, name, is_creator: 0, is_bot: 0, no_app: 1, seat: null, system_json: null };
-  try {
-    await db.insertPlayer(c.env.DB, event.code, row, nowIso());
-  } catch (e) {
-    if (String(e).includes("UNIQUE")) throw new HttpError(409, "Someone else just took that place; try again");
-    throw e;
-  }
+  const slot = await takeFreeSlot(c, event.code, (slot) => ({ player_id: newPlayerId(), slot, name, is_creator: 0, is_bot: 0, no_app: 1, seat: null, system_json: null }));
   await push(c, event.code, { type: "players" });
   return c.json({ slot }, 201);
 });
@@ -370,14 +372,7 @@ app.post("/events/:code/players/bot", async (c) => {
   ownerOnly(caller(c, players), "add a bot");
   if (event.mode !== "devices") throw new HttpError(409, "Bots can only join games played online");
   if (event.status !== "lobby") throw new HttpError(409, "This game has already started");
-  const slot = nextFreeSlot(players);
-  if (slot === null) throw new HttpError(409, "This game already has 4 players");
-  try {
-    await db.insertPlayer(c.env.DB, event.code, botRow(slot), nowIso());
-  } catch (e) {
-    if (String(e).includes("UNIQUE")) throw new HttpError(409, "Someone else just took that place; try again");
-    throw e;
-  }
+  const slot = await takeFreeSlot(c, event.code, botRow);
   await push(c, event.code, { type: "players" });
   return c.json({ slot }, 201);
 });

@@ -2,11 +2,12 @@
 // your side's score, your partner and your opponents. Practice and real-cards games aren't in it.
 // Kept on this device only (the profile), so it can be cleared here.
 
-import { Box, Divider, List, ListItem, Stack, Typography } from "@mui/material";
+import { Divider, List, ListItem, Stack, Typography } from "@mui/material";
 import { Fragment, useState } from "react";
 import { profile } from "../../services";
 import { type GameHistoryEntry, type HistoryPlayer, MAX_HISTORY } from "../../session/store";
 import { ConfirmButton } from "../controls/ConfirmButton";
+import { HelpTip } from "../controls/HelpTip";
 import { ScoreChip, toneOf } from "../controls/ScoreChip";
 import { SheetDialog } from "../controls/SheetDialog";
 import { formatMargin } from "../labels";
@@ -67,24 +68,26 @@ export function GameHistoryDialog({ open, onClose }: { open: boolean; onClose: (
         ) : undefined
       }
     >
-      <Typography variant="body2" color="text.secondary">
-        Your last {MAX_HISTORY} online games on this device, newest first. Your score is the same as at the top right
-        of the result screen: on each board, your side's matchpoint % minus the opponents' (63% counts as +26), added
-        up. Practice games aren't included.
-      </Typography>
       {entries.length === 0 ? (
-        <Box sx={{ mt: 2 }}>
-          <Typography>No games yet. Play an online game with other people and it shows here, board by board.</Typography>
-        </Box>
+        <Typography>No games yet. Online games with other people show here; practice doesn't.</Typography>
       ) : (
-        <List>
-          {entries.map((e, i) => (
-            <Fragment key={e.code}>
-              {i > 0 && <Divider component="li" />}
-              <Row e={e} />
-            </Fragment>
-          ))}
-        </List>
+        <>
+          <Typography variant="body2" color="text.secondary">
+            Your last {MAX_HISTORY} online games on this device
+            <HelpTip label="About these scores">
+              <span>On each board, your side's matchpoint % minus the opponents': 63% counts as +26. The score adds them up.</span>
+              <span>Practice games aren't included.</span>
+            </HelpTip>
+          </Typography>
+          <List>
+            {entries.map((e, i) => (
+              <Fragment key={e.code}>
+                {i > 0 && <Divider component="li" />}
+                <Row e={e} />
+              </Fragment>
+            ))}
+          </List>
+        </>
       )}
     </SheetDialog>
   );

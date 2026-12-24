@@ -18,7 +18,7 @@ interface Props {
 
 export function BoardHeader({ rows, stacked = false }: Props) {
   return (
-    <Box sx={{ mb: stacked ? 2.5 : 1.5 }}>
+    <Box sx={{ mb: stacked ? 2.5 : { xs: 1, sm: 1.5 } }}>
       {stacked ? (
         <Box
           component="dl"

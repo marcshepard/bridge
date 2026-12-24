@@ -76,6 +76,9 @@ export function ChoiceGroup<T extends string | number>({ label, help, choices, v
               color={c.color}
               sx={(t) => ({
                 flexDirection: "column",
+                // Long labels wrap rather than push the strip off a narrow phone's side.
+                minWidth: 0,
+                px: 0.5,
                 ...(c.hidden && { visibility: "hidden" }),
                 // "&&&" outranks the group's own rules for joined buttons.
                 "&&&": {
