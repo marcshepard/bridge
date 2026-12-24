@@ -160,7 +160,7 @@ export function PlayBoard(p: Props) {
   // The board and its results (tap for the game and join code), and the running tally: the same on
   // every screen of the board, bidding and play included.
   const top = (
-    <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between", mb: 2 }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between", mb: { xs: 1, sm: 2 } }}>
       <BoardChip
         board={board.number}
         position={p.position}
@@ -308,7 +308,7 @@ export function PlayBoard(p: Props) {
       <Screen footer={nextFooter}>
         {top}
         <BoardHeader rows={setup} />
-        <Paper component="section" aria-label="Result" variant="outlined" sx={{ p: 1.5, mb: 1.5 }}>
+        <Paper component="section" aria-label="Result" variant="outlined" sx={{ p: 1.5, mb: { xs: 1, sm: 1.5 } }}>
           <Typography variant="caption" component="p" color="text.secondary">
             Contract
           </Typography>
@@ -419,7 +419,7 @@ export function PlayBoard(p: Props) {
       {top}
       <BoardHeader rows={setup} />
 
-      <Paper component="section" aria-label="Result" variant="outlined" sx={{ p: 1.5, mb: 1.5 }}>
+      <Paper component="section" aria-label="Result" variant="outlined" sx={{ p: 1.5, mb: { xs: 1, sm: 1.5 } }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="caption" component="p" color="text.secondary">
@@ -464,7 +464,7 @@ export function PlayBoard(p: Props) {
 
       {/* The optimal contract, as the Common Game shows it; the rest of the double dummy behind it. */}
       {dd?.par && (
-        <Box sx={{ mb: 1.5 }}>
+        <Box sx={{ mb: { xs: 1, sm: 1.5 } }}>
           <DetailButton
             label="Optimal contract"
             onClick={() => setDdOpen(true)}

@@ -142,17 +142,18 @@ https://bridge-replay.navia-apps.workers.dev. How that's set up is under "Deploy
 
 ### Releasing an update
 
-`main` is what's live. Merging a pull request into `main` deploys it, so it can all be done from a
-phone:
+`main` is what's live. Merging a pull request into `main` deploys it. Claude does this for the changes
+Marc asks for ("How changes are made" in [AGENTS.md](AGENTS.md)); by hand, from a phone or computer:
 
 1. Open the pull request on GitHub and wait for its checks to go green: type checks, all the
-   frontend and backend tests, a build and the smoke test. "Point out database changes" warns when
+   frontend and backend tests, a build, the smoke test, and play-throughs of the app in a browser
+   (their screenshots are kept on the run's page, under **Artifacts**). "Point out database changes" warns when
    merging would change the live database.
 2. Merge it, with **Create a merge commit**. That's the approval to deploy, including any database
    changes.
 3. GitHub runs the checks again on `main`, then deploys and checks the live site: that it serves the
-   new build, and that the API and database answer. Watch it in the repo's **Actions** tab; GitHub
-   emails you if it fails.
+   new build, and that the API and database answer. If the live site fails that check, the
+   version before is put back. Watch it in the repo's **Actions** tab; GitHub emails you if it fails.
 
 The workflow is [.github/workflows/check-and-deploy.yml](.github/workflows/check-and-deploy.yml).
 The deploy itself is `npm run deploy` in `backend/`, which does three things in order and stops at
@@ -179,6 +180,9 @@ Never put the token in a file, a chat or a commit.
 
 ### If the deploy fails
 
+- **The live check failed:** the version before was put back automatically (database changes stay). To
+  put an earlier version back yourself, run `npx wrangler rollback` in `backend/`, or use the
+  Worker's **Deployments** page in the Cloudflare dashboard.
 - **On GitHub**, open the failed run in the **Actions** tab to see which step failed. If it's the
   Cloudflare token (missing, expired or without the D1 permission), replace it as in "Setting up
   automatic deploys", then choose **Re-run failed jobs**.

@@ -6,6 +6,7 @@ import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import { Alert, Box, Button, Collapse, IconButton, Link, Stack, Typography } from "@mui/material";
 import { type ReactNode, useState } from "react";
 import { ACCEPTED_FILES } from "../../providers/importFile";
+import { useInstall } from "../install";
 import { SafariShareStep } from "./SafariShareStep";
 
 interface Props {
@@ -51,11 +52,12 @@ export function GameFileUpload({ loaded, onFile, extraHelp }: Props) {
 
 /** What a game file is, then step-by-step help for getting a Common Game results page. */
 function TcgHelp({ extra }: { extra?: ReactNode }) {
+  const { platform } = useInstall();
   return (
     <Alert severity="info" icon={false}>
       <Typography variant="body2" sx={{ mb: 1.5 }}>
-        Choose a game file with the hands to play and results to score against. Bridge Replay can import
-        either a Common Game archive results page or a PBN file.
+        A game file has the hands to play and the results to score against: a saved Common Game results page, or a
+        PBN file.
       </Typography>
       <Typography variant="subtitle2" component="p" sx={{ mb: 1 }}>
         Getting a Common Game results page
@@ -71,27 +73,49 @@ function TcgHelp({ extra }: { extra?: ReactNode }) {
         </li>
         <li>Pick the date of the game, and open the results page that shows the boards and the scores.</li>
         <li>
-          Save the page:
-          <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, display: "grid", gap: 0.5 }}>
-            <li>
-              <strong>On a computer:</strong> press <strong>Ctrl+S</strong> (<strong>Cmd+S</strong> on a Mac) and save it
-              as <strong>Webpage, HTML only</strong>.
-            </li>
-            <li>
-              <strong>On an Android phone or tablet (Chrome):</strong> tap <strong>⋮</strong> at the top right, then the
-              download button (<strong>↓</strong>) at the top of the menu.
-            </li>
-            <li>
-              <strong>On an iPhone or iPad (Safari).</strong> <SafariShareStep /> Tap <strong>Options</strong> under
-              the page's name, choose <strong>Web Archive</strong> and tap <strong>Done</strong>. Then tap{" "}
-              <strong>Save to Files</strong> and <strong>Save</strong>.
-            </li>
-          </Box>
+          {/* Only the steps for the device it's being read on. */}
+          {platform === "ios" ? (
+            <>
+              Save the page, in Safari:
+              <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, display: "grid", gap: 0.5 }}>
+                <li>
+                  <SafariShareStep />
+                </li>
+                <li>
+                  Tap <strong>Options</strong> under the page's name, choose <strong>Web Archive</strong> and tap{" "}
+                  <strong>Done</strong>.
+                </li>
+                <li>
+                  Tap <strong>Save to Files</strong>, then <strong>Save</strong>.
+                </li>
+              </Box>
+            </>
+          ) : platform === "android" ? (
+            <>
+              Save the page, in Chrome: tap <strong>⋮</strong> at the top right, then the download button (
+              <strong>↓</strong>) at the top of the menu.
+            </>
+          ) : (
+            <>
+              Save the page: press <strong>Ctrl+S</strong> (<strong>Cmd+S</strong> on a Mac) and choose{" "}
+              <strong>Webpage, HTML only</strong>.
+            </>
+          )}
         </li>
         <li>
-          Tap <strong>Import game file</strong> and pick the saved page. On Android it may not be in the list at first:
-          tap the search button and type <strong>mht</strong> to find it. On an iPhone or iPad, look in{" "}
-          <strong>Recents</strong>, or in the folder you saved it to.
+          Tap <strong>Import game file</strong> and pick the saved page.
+          {platform === "android" && (
+            <>
+              {" "}
+              Not in the list? Tap the search button and type <strong>mht</strong>.
+            </>
+          )}
+          {platform === "ios" && (
+            <>
+              {" "}
+              Look in <strong>Recents</strong>, or the folder you saved it to.
+            </>
+          )}
         </li>
       </Box>
       {extra}

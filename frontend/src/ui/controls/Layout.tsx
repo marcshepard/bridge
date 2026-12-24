@@ -16,8 +16,8 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
   return (
     <>
       <Box component="main" sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-        {/* Little room below the content, so a screen that fits never scrolls just for padding. */}
-        <Container maxWidth="sm" sx={{ pt: 2, pb: 2 }}>
+        {/* Little room above and below, least on a phone: height is what a phone is short of. */}
+        <Container maxWidth="sm" sx={{ py: { xs: 1, sm: 2 } }}>
           {children}
         </Container>
       </Box>

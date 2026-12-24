@@ -569,7 +569,7 @@ export function PlayHand(p: Props) {
             </Typography>
           }
         />
-        <Typography variant="subtitle1" noWrap sx={{ mb: 1 }} aria-live="polite" color={hint ? "error" : undefined}>
+        <Typography variant="subtitle1" noWrap sx={{ mb: { xs: 0, sm: 1 } }} aria-live="polite" color={hint ? "error" : undefined}>
           {hint ?? (statusText || " ")}
         </Typography>
 
@@ -685,7 +685,7 @@ function ClaimDialog({ left, onClose, onClaim }: { left: number; onClose: () => 
       title="Claim"
       actions={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button color="inherit" onClick={onClose}>Cancel</Button>
           <Button variant="contained" onClick={() => onClaim(tricks)}>
             Claim {tricks} of {left}
           </Button>
@@ -854,7 +854,7 @@ function TrickRow({ state, open, yourTurn, onToggle }: { state: PlayState; open:
   const done = finishedTricks(state);
   const finished = done.length;
   const now = currentTrick(state);
-  const height = (t: Theme) => t.spacing(7);
+  const height = (t: Theme) => t.spacing(5.5);
   if (finished === 0) {
     return (
       <Box sx={{ minHeight: height, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -899,7 +899,7 @@ function TrickRow({ state, open, yourTurn, onToggle }: { state: PlayState; open:
         position: "relative",
         borderRadius: 1,
         // At least 44px to tap, around a pile smaller than that.
-        "&::before": { content: '""', position: "absolute", inset: `-${t.spacing(0.5)}` },
+        "&::before": { content: '""', position: "absolute", inset: t.spacing(-0.625) },
         "&.Mui-focusVisible": { outline: `${t.spacing(0.25)} solid ${t.vars!.palette.primary.main}` },
       })}
     >

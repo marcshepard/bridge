@@ -4,7 +4,6 @@
 // Resume, and a close button that stops it being your current game. It's information, not the main
 // action: after hours away you're more likely here to start something new.
 
-import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import { Alert, Button, IconButton, Stack, TextField, Typography } from "@mui/material";
 import { useState } from "react";
@@ -22,7 +21,6 @@ interface Props {
   onStart: () => void;
   onJoin: () => void;
   onPractice: () => void;
-  onHelp: () => void;
   /** Your bidding card in a few words ("SAYC · Basic + 2 changes"), or null if none is saved yet; and opening it. */
   card: string | null;
   onCard: () => void;
@@ -82,21 +80,16 @@ function LastGameNote({ game }: { game: NonNullable<Props["lastGame"]> }) {
   );
 }
 
-export function Home({ name, onName, onStart, onJoin, onPractice, onHelp, card, onCard, notice, lastGame }: Props) {
+export function Home({ name, onName, onStart, onJoin, onPractice, card, onCard, notice, lastGame }: Props) {
   const [editing, setEditing] = useState(!name);
   const [draft, setDraft] = useState(name);
   const clean = draft.trim().replace(/\s+/g, " ");
 
   return (
     <Screen>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1, mb: 3 }}>
-        <Typography variant="subtitle1" sx={{ flex: 1, pt: 1 }}>
-          Replay a real bridge tournament with three friends and see how you'd have done.
-        </Typography>
-        <IconButton aria-label="How it works" onClick={onHelp}>
-          <HelpOutlineIcon />
-        </IconButton>
-      </Stack>
+      <Typography variant="subtitle1" sx={{ mt: 1, mb: 3 }}>
+        Replay a real bridge tournament with three friends and see how you'd have done.
+      </Typography>
 
       {lastGame && <LastGameNote game={lastGame} />}
 

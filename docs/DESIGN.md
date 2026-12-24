@@ -379,7 +379,7 @@ tallies don't open boards (the API doesn't stop it, the screens do).
 - **Next board** (the owner only), or "Waiting for Marc to start the next board…", in the
   screen's footer. After the last board: "That was the last board." In practice, **Replay board**
   beside it (see "Practice with bots").
-- **What scrolls:** the app fills the window (`100dvh`): the header (and install banner) at the
+- **What scrolls:** the app fills the window (`100dvh`): the header (and, on Home, the install banner) at the
   top and a screen's footer at the bottom stay put, and only the part between them scrolls
   (`Screen` in `controls/Layout.tsx`). No page scroll round an inner one; a new board starts
   scrolled to the top.
@@ -905,7 +905,8 @@ SQLite-backed Durable Objects are all included.
 
 The steps (releasing an update, fixing a failed deploy, logs, and first-time setup) are under
 "Deploying" in the [README](../README.md). Merging into `main` deploys: GitHub Actions runs every
-check, then `npm run deploy`, then checks the live site. `npm run deploy` builds the frontend,
+check, then `npm run deploy`, then checks the live site, and puts the previous version back if that
+fails. `npm run deploy` builds the frontend,
 applies new database migrations to the live database, then uploads the Worker and the frontend.
 Games in progress carry on: the database isn't touched except by new migrations. The nightly
 clean-up's schedule (`triggers` in `wrangler.jsonc`) is set by the same deploy.
@@ -924,11 +925,10 @@ This file describes the existing app. What's left to build is in [BACKLOG.md](BA
 
 Context carried over from earlier sessions, so a new session starts with it:
 
-- **How Marc likes to work:** change only what he asks (see the top of AGENTS.md); propose and wait
-  for a go-ahead otherwise. Agree the UX first, and Marc tests each change by hand before it's
-  committed. Prefers practical,
-  concrete examples over abstract explanations. He'll often brainstorm on his phone and build at
-  his PC.
+- **How Marc likes to work:** he asks, from his phone or PC, and doesn't review changes: they're
+  built, checked and released, then he gets a short summary with screenshots ("How changes are made"
+  in AGENTS.md, decided 24 December 2026). Prefers practical, concrete examples over abstract
+  explanations.
 - **His environment:** Windows, VS Code, Git Bash (README commands are bash). The frontend runs
   on **port 5185** (fixed, `strictPort`) so it doesn't clash with his other apps; the backend on
   8787. The VS Code task that starts both is **"start bridge app"** (Ctrl+Shift+B); **"Start
@@ -957,7 +957,7 @@ Context carried over from earlier sessions, so a new session starts with it:
   `bridge-replay.<account>.workers.dev` address. A custom domain later, possibly a subdomain of
   `navia-apps.com` (Marc buys domains from Cloudflare), though he may prefer a new name.
 - **Branches:** work happens on `dev` (cloud sessions use a `claude/` branch); `main` is what's
-  deployed. Marc merges pull requests into `main`, which deploys them. Big changes are staged on a
+  deployed. Merging a pull request into `main` deploys it; `dev` is then brought up to `main`. Big changes are staged on a
   branch of their own first (the switch to EPBot was staged on `bots`).
 - **Bidding is EPBot's, not ours** (28 November 2026): our own SAYC rules were removed after EPBot
   beat them by about 2 IMPs a board head to head. Don't add bidding rules of our own; a bid we think

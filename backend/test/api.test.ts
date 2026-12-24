@@ -130,6 +130,16 @@ describe("joining", () => {
     expect(fifth.status).toBe(409);
   });
 
+  it("gives everyone a place when they join at the same moment", async () => {
+    const { code } = (await api<JoinedResponse>("POST", "/events", { name: "Marc", game, startBoard: 1, mode: "cards" })).json;
+    const joins = await Promise.all(
+      ["Ann", "Bob", "Cy", "Dee"].map((name) => api<JoinedResponse>("POST", `/events/${code}/players`, { name })),
+    );
+    // Three places left for four people: only the fourth is turned away, and only because it's full.
+    expect(joins.map((j) => j.status).sort()).toEqual([201, 201, 201, 409]);
+    expect(joins.filter((j) => j.status === 201).map((j) => j.json.slot).sort()).toEqual([2, 3, 4]);
+  });
+
   it("is closed once play has started", async () => {
     const { code } = await gameInPlay();
     expect((await api("POST", `/events/${code}/players`, { name: "Late" })).status).toBe(409);

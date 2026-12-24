@@ -152,6 +152,22 @@ export const theme = createTheme({
       defaultProps: { disableElevation: true },
       styleOverrides: { root: ({ theme }) => ({ minHeight: theme.spacing(5.5) }) },
     },
+    // Everything you tap is at least 44px, as buttons are (docs/UX.md). A chip keeps its slim look:
+    // its tap area reaches a little past it.
+    MuiIconButton: {
+      styleOverrides: { root: ({ theme }) => ({ minWidth: theme.spacing(5.5), minHeight: theme.spacing(5.5) }) },
+    },
+    MuiMenuItem: {
+      styleOverrides: { root: ({ theme }) => ({ minHeight: theme.spacing(5.5), [theme.breakpoints.up("sm")]: { minHeight: theme.spacing(5.5) } }) },
+    },
+    MuiChip: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          "&.MuiChip-clickable": { position: "relative" },
+          "&.MuiChip-clickable::before": { content: '""', position: "absolute", inset: `${theme.spacing(-0.875)} 0` },
+        }),
+      },
+    },
     MuiToggleButton: {
       styleOverrides: {
         // Selected: filled with the primary colour. A button with a colour of its own (the bidding

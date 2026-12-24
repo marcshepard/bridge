@@ -52,7 +52,8 @@ export function TallyDialog({ open, onClose, tally, title, direction, onOpenBoar
           No boards played yet. Results collect here as your table enters them.
         </Alert>
       ) : (
-        <Table size="small" sx={{ mt: 3 }} aria-label="Board by board">
+        // Narrower gaps on a phone, so five columns fit without scrolling sideways.
+        <Table size="small" sx={{ mt: 3, "& td, & th": { px: { xs: 0.5, sm: 2 } } }} aria-label="Board by board">
           <TableHead>
             <TableRow>
               <TableCell>Board</TableCell>
