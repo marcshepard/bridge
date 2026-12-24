@@ -21,9 +21,16 @@ test("home, its dialogs and the menu", async ({ page, browser }) => {
   await p.getByRole("button", { name: "Close", exact: true }).click();
   await p.getByRole("button", { name: "Start a game" }).click();
   await checkScreen(p, "07-start");
-  await p.getByRole("button", { name: "About game files" }).click();
-  await checkScreen(p, "08-start-file-help", { scrolls: "step-by-step help, opened on purpose" });
-  await p.getByRole("button", { name: "About game files" }).click();
+  await p.getByRole("button", { name: "Where do I get one?" }).click();
+  await checkScreen(p, "08-start-file-help");
+  // Never the real site from a test: a stand-in answers.
+  await p.context().route("https://thecommongame.com/**", (r) => r.fulfill({ contentType: "text/html", body: "Results" }));
+  await p.getByLabel("Day of the game").fill("2026-10-16");
+  const opened = p.waitForEvent("popup");
+  await p.getByRole("link", { name: "Open the results page" }).click();
+  expect((await opened).url()).toBe("https://thecommongame.com/Results/20261016Rank.html");
+  await (await opened).close();
+  await checkScreen(p, "08-start-file-back");
   await p.locator('input[type="file"]').setInputFiles(SAMPLE);
   await expect(p.getByLabel("Start at board")).toBeVisible();
   await checkScreen(p, "09-start-loaded");

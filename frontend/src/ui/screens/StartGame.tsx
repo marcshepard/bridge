@@ -13,6 +13,7 @@ import { GameFileUpload } from "../components/GameFileUpload";
 import { GameModeHelp } from "../components/GameModeHelp";
 import { ChoiceGroup } from "../controls/ChoiceGroup";
 import { boardRanges } from "../labels";
+import { useInstall } from "../install";
 import { SheetDialog } from "../controls/SheetDialog";
 
 interface Props {
@@ -45,6 +46,7 @@ function fieldSummary(game: Game): string {
 
 export function StartGame({ open, name, onClose, onCreated, askCard }: Props) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const { platform } = useInstall();
   const [mode, setMode] = useState<GameMode | null>(null);
   const [startBoard, setStartBoard] = useState(1);
   const [error, setError] = useState<string | null>(null);
@@ -120,10 +122,13 @@ export function StartGame({ open, name, onClose, onCreated, askCard }: Props) {
           loaded={!!loaded}
           onFile={(f) => void load(f)}
           extraHelp={
-            <Typography variant="body2" sx={{ mt: 1 }}>
-              Starting on a computer but playing on your phone? Join from your phone with the code, as yourself{" "}
-              <strong>(owner)</strong>. If the computer asks, tap <strong>Allow</strong>.
-            </Typography>
+            // Only a computer needs it.
+            platform === "other" && (
+              <Typography variant="body2" sx={{ mt: 1.5 }}>
+                Starting on a computer but playing on your phone? Join from your phone with the code, as yourself{" "}
+                <strong>(owner)</strong>. If the computer asks, tap <strong>Allow</strong>.
+              </Typography>
+            )
           }
         />
 
