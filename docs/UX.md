@@ -73,7 +73,8 @@ explanation. Do it for the state a newcomer sees first, and after each tap.
 
 **Instructions about something that isn't ours** (a browser, a phone, another site) are facts to check,
 not to remember. Go through each device we support: iPhone and iPad (Safari), Android (Chrome), Windows
-(Chrome, Edge), Mac (Safari, Chrome). Find their documentation or a real example for each, show each
+(Chrome, Edge), Mac (Safari, Chrome), and on phones both in a browser tab and as the installed app,
+where links to other sites open in a cut-down browser inside it. Find their documentation or a real example for each, show each
 person only their own steps, and prefer making the app accept anything over asking people to pick the
 right option. Tell Marc plainly what couldn't be checked.
 

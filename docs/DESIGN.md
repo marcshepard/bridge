@@ -276,7 +276,8 @@ button. It then goes to the lobby.
 open that day's results and save the page (only this device's way of saving, before the button that
 leaves for their site); come back and import it. Each control sits in the step it's for. The importer
 reads every format browsers save (HTML only, complete, single file, Safari's web archive and page
-source), so nobody is asked to pick one. We only make the link: the player's browser opens the page, and the backend never fetches it. The
+source), so nobody is asked to pick one. In the installed Android app, links open in a small browser that
+can't save a page, so its steps add "Open in Chrome" (found by Marc on his phone). We only make the link: the player's browser opens the page, and the backend never fetches it. The
 latest day offered is two days ago, so it's never a game still being played. Looked at and dropped:
 having the backend fetch it (their bot protection, and permission); the phone's share menu sending the
 saved file to the app (only Android has it, and only once installed); copy and paste (loses the page's
