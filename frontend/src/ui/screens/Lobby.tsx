@@ -458,7 +458,7 @@ export function Lobby({ snapshot, game, onDone, onJoinNext }: Props) {
       {/* The card you brought, fixed from when you joined (not for real cards, which don't use one). */}
       {snapshot.mode !== "cards" && myCard && (
         <Typography color="text.secondary" sx={{ mb: 1.5 }}>
-          Your bidding card:{" "}
+          Your bidding system:{" "}
           <Box component="span" sx={{ color: "text.primary", fontWeight: "fontWeightMedium" }}>
             {cardWords(myCard)}
           </Box>

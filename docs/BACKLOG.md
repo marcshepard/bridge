@@ -6,16 +6,6 @@ that were looked at and dropped, are in the git history.
 Marc picks what to take on; how it's then built and released is in [AGENTS.md](../AGENTS.md), "How
 changes are made". Take it out of this file when it's done.
 
-## Clearer screens
-
-From a look at every screen against [UX.md](UX.md) (December 2026). What a check can catch is fixed;
-these are left:
-
-- **Shorter help.** The topics together are about 5,600 words. Cut each to what a newcomer needs, and
-  move details to a "?" on the screen they're about.
-- **One name for the bidding card.** Home says "Bidding card: Not configured", the menu "Bidding
-  system", practice "Configure bidding system".
-
 ## Rate limiting
 
 Only needed once the app is opened up beyond friends; not before.

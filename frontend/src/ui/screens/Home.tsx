@@ -145,9 +145,9 @@ export function Home({ name, onName, onStart, onJoin, onPractice, card, onCard, 
             </EditButton>
           </Stack>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", mb: 3 }}>
-            <Typography>Bidding card</Typography>
-            <EditButton ariaLabel={card ? `Bidding card: ${card}. Change your card` : "Bidding card: not configured. Choose your card"} onClick={onCard}>
-              {card ?? "Not configured"}
+            <Typography>Bidding system</Typography>
+            <EditButton ariaLabel={card ? `Bidding system: ${card}. Change it` : "Bidding system: not chosen yet. Choose it"} onClick={onCard}>
+              {card ?? "Choose"}
             </EditButton>
           </Stack>
           <Stack spacing={1.5}>

@@ -638,7 +638,7 @@ the level it's fewest changes from. A device has no card until one is chosen
 with bots or other devices (practice, or starting or joining a game not played with real cards), "How
 do you play?" (`ui/components/HowDoYouPlayDialog.tsx`, through `askCard` in `App.tsx`) asks for a
 system and a level, SAYC and Basic picked; "Save and continue" saves the card and carries on, and
-backing out starts nothing. Until then Home's card line says "Not configured" (tapping it asks the
+backing out starts nothing. Until then Home's card line says "Choose" (tapping it asks the
 same question, with just "Save"). Profiles saved before this hold the card
 they played by, so they count as chosen. The backend checks it with `parseSystemSettings` (anything not allowed falls back
 to the system's card as it comes, so settings from before EPBot read as SAYC) and stores it on the
@@ -654,7 +654,7 @@ During that game the Bidding system page (from the menu, or the notice's button)
 partner's card in a read-only tab of its own ("Ann's card", `partnerCard`), before My card and Add
 more, so the player can see what they're playing; its warnings say each thing that applies (their
 side uses Ann's card; their own card has changed since they joined).
-Home shows your card on one line ("Bidding card: SAYC · Basic ✎"), opening the page. The
+Home shows your card on one line ("Bidding system: SAYC · Basic ✎"), opening the page. The
 bidding review doesn't name the convention a call comes from: EPBot reports a call's meaning (a
 label and what it shows) but not its convention, and working it out by reading the auction again
 with each convention off in turn was too fragile, so it was removed (Dec 2026). Revisit if a later
