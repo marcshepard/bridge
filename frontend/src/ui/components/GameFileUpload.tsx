@@ -8,6 +8,7 @@ import { type ReactNode, useState } from "react";
 import { ACCEPTED_FILES } from "../../providers/importFile";
 import { latestTcgDate, tcgResultsUrl } from "../../providers/tcgPage";
 import { type Platform, useInstall } from "../install";
+import { SafariShareStep } from "./SafariShareStep";
 
 interface Props {
   /** A file is already loaded: the button offers a different one. */
@@ -140,9 +141,7 @@ function SaveSteps({ platform }: { platform: Platform }) {
   const steps: ReactNode[] =
     platform === "ios"
       ? [
-          <>
-            Tap <strong>Share</strong> (the square with an up arrow). Can't see it? Tap <strong>…</strong> first.
-          </>,
+          <SafariShareStep />,
           <>
             Tap <strong>Options</strong>, <strong>Web Archive</strong>, <strong>Done</strong>.
           </>,

@@ -149,7 +149,7 @@ export function Practice({ open, name, onClose, onCreated, system, onSystem, con
           >
             <Box>
               <Typography variant="subtitle1" component="span" sx={{ display: "block", fontWeight: "fontWeightBold" }}>
-                Configure bidding system
+                Change bidding system
               </Typography>
               <Typography variant="caption" component="span" color="text.secondary" sx={{ display: "block" }}>
                 {cardWords(system)}

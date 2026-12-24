@@ -29,7 +29,8 @@ Put it where the question comes up, in the smallest place that works:
 4. **A panel that opens in place** from a "?", for steps to follow while using the screen (getting a
    game file).
 5. **A topic in Help** (`HelpDialog`), for how a whole part of the app works. Topics are closed until
-   tapped, so the list fits a phone's screen.
+   tapped, so the list fits a phone's screen. Most people only join a game, so what only its
+   owner needs goes in the owner's topic, never mixed into the players' topics.
 
 One "?" for one thing: don't put two on a screen that open the same help.
 

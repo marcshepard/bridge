@@ -15,6 +15,10 @@ test("home, its dialogs and the menu", async ({ page, browser }) => {
   await p.getByRole("button", { name: "Close", exact: true }).click();
   await p.getByRole("button", { name: "Help", exact: true }).click();
   await checkScreen(p, "05-help");
+  // Every topic but the last (its credits name the bidding program): short paragraphs, plain words.
+  const topics = p.getByRole("dialog").locator("h3 button");
+  for (let i = 0; i < (await topics.count()) - 1; i++) await topics.nth(i).click();
+  await checkScreen(p, "05-help-all-open", { scrolls: "every topic opened at once" });
   await p.getByRole("button", { name: "Close", exact: true }).click();
   await p.getByRole("button", { name: "Join a game" }).click();
   await checkScreen(p, "06-join");
@@ -39,7 +43,7 @@ test("home, its dialogs and the menu", async ({ page, browser }) => {
   await checkScreen(p, "10-how-do-you-play");
   await p.getByRole("button", { name: "Save and continue" }).click();
   await checkScreen(p, "11-practice");
-  await p.getByRole("button", { name: /Configure bidding system/ }).click();
+  await p.getByRole("button", { name: /Change bidding system/ }).click();
   await checkScreen(p, "12-bidding-system", { scrolls: "a long list of settings" });
   await p.getByRole("tab", { name: "Add more" }).click();
   await checkScreen(p, "13-bidding-system-add", { scrolls: "a long list of settings" });
