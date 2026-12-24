@@ -267,15 +267,16 @@ the page back after longer than that also goes Home. Starting or joining a game 
 **Leave game** stops it being current.
 
 **Start a game:** import a PBN file or a saved Common Game results page (see "Data sources"),
-with **Where do I get one?** beside it (below),
+with a "?" beside it for getting one (below),
 choose **how the boards are played** (Real cards / Online, with a "?" explaining each), and
 choose the starting board. The app creates the game and shows its **join code** with a share
 button. It then goes to the lobby.
 
-**Where do I get one?** gets a Common Game page with as little back and forth as a phone allows: pick the
-day, read the two or three taps for saving on this device, and **Open the results page** opens that
-day's page. On return the panel says what to do next (pick the file; what to do if there was no page).
-We only make the link: the player's browser opens the page, and the backend never fetches it. The
+**Getting a Common Game page** (the "?" beside Import game file) is one numbered path: choose the day;
+open that day's results and save the page (only this device's way of saving, before the button that
+leaves for their site); come back and import it. Each control sits in the step it's for. The importer
+reads every format browsers save (HTML only, complete, single file, Safari's web archive and page
+source), so nobody is asked to pick one. We only make the link: the player's browser opens the page, and the backend never fetches it. The
 latest day offered is two days ago, so it's never a game still being played. Looked at and dropped:
 having the backend fetch it (their bot protection, and permission); the phone's share menu sending the
 saved file to the app (only Android has it, and only once installed); copy and paste (loses the page's

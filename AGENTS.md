@@ -13,7 +13,9 @@ Being careful is your job, not his.
 2. **Build** exactly what was asked. If you spot something else worth changing, mention it and don't
    do it. A question gets an answer, not a change; a reported problem gets fixed.
 3. **Check it yourself.** Read your own diff as a reviewer would. For anything players see, go through
-   docs/UX.md with the screenshots, as a new user.
+   docs/UX.md with the screenshots, as a new user. "Read it cold" there is a required step, not
+   advice: passing checks doesn't mean a screen makes sense. If Marc finds something a new user would
+   trip on, fix it, then ask which rule or check would have caught it, and add that too.
 4. **Release.** Open a pull request into `main`. When every check is green, merge it with a merge
    commit, watch the deploy finish, and check the live site. Never merge with a check failing or
    skipped, or weaken a check to get it through. If the deploy fails, fix it or revert.

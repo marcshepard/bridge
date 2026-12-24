@@ -76,6 +76,8 @@ export function useInstall() {
     canPrompt: deferredPrompt !== null,
     installed: installedThisVisit,
     platform: platformOf(navigator.userAgent),
+    /** A Mac: its keyboard shortcuts use Cmd, not Ctrl. */
+    mac: /Macintosh/.test(navigator.userAgent) && platformOf(navigator.userAgent) === "other",
     /** Shows the browser's install prompt. Resolves true if the person installed it. */
     async prompt(): Promise<boolean> {
       const p = deferredPrompt;

@@ -1,13 +1,14 @@
 // Importing a game file (a PBN file or a saved Common Game results page), the same way wherever a
-// game is imported (Start a game, Practice with bots): the button, and "Where do I get one?" beside it, which opens
-// the steps for getting a Common Game results page. The screen reads the file it's handed.
+// game is imported (Start a game, Practice with bots): the button, and a "?" beside it that opens the
+// steps for getting a Common Game results page. The screen reads the file it's handed.
 
+import HelpOutlineIcon from "@mui/icons-material/HelpOutlineOutlined";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import { Alert, Box, Button, Collapse, Link, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Collapse, IconButton, Link, Stack, TextField, Typography } from "@mui/material";
 import { type ReactNode, useState } from "react";
 import { ACCEPTED_FILES } from "../../providers/importFile";
 import { latestTcgDate, tcgResultsUrl } from "../../providers/tcgPage";
-import { type Platform, useInstall } from "../install";
+import { useInstall } from "../install";
 import { SafariShareStep } from "./SafariShareStep";
 
 interface Props {
@@ -22,158 +23,138 @@ export function GameFileUpload({ loaded, onFile, extraHelp }: Props) {
   const [showHelp, setShowHelp] = useState(false);
   return (
     <Stack spacing={2}>
-      <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
-        <Button variant="outlined" component="label">
-          {loaded ? "Import a different file" : "Import game file"}
-          <input
-            hidden
-            type="file"
-            accept={ACCEPTED_FILES}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) onFile(f);
-              e.target.value = "";
-            }}
-          />
-        </Button>
-        {!loaded && (
-          <Button variant="outlined" aria-expanded={showHelp} onClick={() => setShowHelp((s) => !s)}>
-            Where do I get one?
+      <Box>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          <Button variant="outlined" component="label">
+            {loaded ? "Import a different file" : "Import game file"}
+            <input
+              hidden
+              type="file"
+              accept={ACCEPTED_FILES}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onFile(f);
+                e.target.value = "";
+              }}
+            />
           </Button>
+          {!loaded && (
+            <IconButton aria-label="How to get a game file" aria-expanded={showHelp} onClick={() => setShowHelp((s) => !s)}>
+              <HelpOutlineIcon />
+            </IconButton>
+          )}
+        </Stack>
+        {!loaded && (
+          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
+            A Common Game results page you've saved, or a PBN file
+          </Typography>
         )}
-      </Stack>
+      </Box>
       <Collapse in={showHelp && !loaded} unmountOnExit>
-        <TcgHelp extra={extraHelp} />
+        <TcgSteps extra={extraHelp} />
       </Collapse>
     </Stack>
   );
 }
 
+/** "2026-12-22" → "Dec 22", as this device writes it. */
+const shortDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
 /**
- * What a game file is, then getting a Common Game results page. A phone shows one site at a time, so
- * there's as little as possible to remember while away: the page opens at the right day, what to tap
- * there is read just before leaving, and what to do next is waiting on return (`opened`).
+ * Getting a past Common Game, as one path from choosing the day to importing the page. Each control is
+ * in the step it belongs to, so it's clear what it's for. How to save comes before the button that
+ * leaves for their site: a phone shows one site at a time.
  */
-function TcgHelp({ extra }: { extra?: ReactNode }) {
-  const { platform } = useInstall();
+function TcgSteps({ extra }: { extra?: ReactNode }) {
+  const { platform, mac } = useInstall();
   const [latest] = useState(() => latestTcgDate(new Date()));
   const [date, setDate] = useState(latest);
-  const [opened, setOpened] = useState(false);
   // A half-typed date is "", and a computer's keyboard can type one past the latest.
   const ready = date !== "" && date <= latest;
   return (
     <Alert severity="info" icon={false} sx={{ "& .MuiAlert-message": { flex: 1, minWidth: 0 } }}>
-      {opened ? (
-        <Stack spacing={1.5} sx={{ alignItems: "flex-start" }}>
-          <Typography variant="body2">
-            <strong>Saved the page?</strong> Tap <strong>Import game file</strong> above and pick it.
-            {platform === "android" && (
-              <>
-                {" "}
-                Not in the list? Tap the search button and type <strong>mht</strong>.
-              </>
-            )}
-            {platform === "ios" && (
-              <>
-                {" "}
-                Look in <strong>Recents</strong>, or the folder you saved it to.
-              </>
-            )}
-          </Typography>
-          <Typography variant="body2">
-            <strong>No page for that day?</strong> Try another day, or look under{" "}
-            <strong>Archived Common Game</strong> at <TcgLink />.
-          </Typography>
-          <Button variant="outlined" onClick={() => setOpened(false)}>
-            Show the steps again
-          </Button>
-        </Stack>
-      ) : (
-        <Stack spacing={1.5} sx={{ alignItems: "flex-start" }}>
-          <Typography variant="body2">
-            Get the hands and results of a past Common Game: open its results page, save it, and import it here. A PBN
-            file works too.
-          </Typography>
+      <Typography variant="body2" sx={{ mb: 1 }}>
+        In <strong>The Common Game</strong>, bridge clubs across North America play the same boards on the same day. To
+        replay one:
+      </Typography>
+      <Box component="ol" sx={{ m: 0, pl: 2.5, display: "grid", gap: 1.5 }}>
+        <li>
+          Choose which day's game to play.
           <TextField
             type="date"
-            label="Day of the game"
+            size="small"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             error={date > latest}
             helperText={date > latest ? "Too recent: it may still be being played." : undefined}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: latest } }}
+            slotProps={{ htmlInput: { max: latest, "aria-label": "Day of the game" } }}
+            sx={{ display: "block", mt: 1 }}
           />
-          <Box>
-            <Typography variant="subtitle2" component="p" sx={{ mb: 0.5 }}>
-              On the page that opens
-            </Typography>
-            <SaveSteps platform={platform} />
+        </li>
+        <li>
+          Open that day's results on the Common Game's site.{" "}
+          {platform === "ios" ? (
+            <>
+              There, in Safari, save the page:
+              <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, display: "grid", gap: 0.5 }}>
+                <li>
+                  <SafariShareStep />
+                </li>
+                <li>
+                  Tap <strong>Options</strong>, <strong>Web Archive</strong>, <strong>Done</strong>.
+                </li>
+                <li>
+                  Tap <strong>Save to Files</strong>, then <strong>Save</strong>.
+                </li>
+              </Box>
+            </>
+          ) : platform === "android" ? (
+            <>
+              There, in Chrome, save the page: tap <strong>⋮</strong>, then the download button (<strong>↓</strong>).
+            </>
+          ) : (
+            <>
+              There, press <strong>{mac ? "Cmd+S" : "Ctrl+S"}</strong> to save the page. Leave the file type as it is.
+            </>
+          )}
+          <Box sx={{ mt: 1 }}>
+            <Button
+              variant="outlined"
+              endIcon={<OpenInNewIcon />}
+              disabled={!ready}
+              href={tcgResultsUrl(date)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {ready ? `Open the ${shortDay(date)} results` : "Open the results"}
+            </Button>
           </Box>
-          <Button
-            variant="outlined"
-            endIcon={<OpenInNewIcon />}
-            disabled={!ready}
-            href={tcgResultsUrl(date)}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setOpened(true)}
-          >
-            Open the results page
-          </Button>
-          <Typography variant="body2">
-            Want to be compared with newer players only? Find the 299er page at <TcgLink />.
-          </Typography>
-        </Stack>
-      )}
+        </li>
+        <li>
+          Come back to this page, tap <strong>Import game file</strong> above, and pick the page you saved.
+          {platform === "android" && (
+            <>
+              {" "}
+              Can't see it? Search for <strong>mht</strong>.
+            </>
+          )}
+          {platform === "ios" && (
+            <>
+              {" "}
+              It's in <strong>Recents</strong>.
+            </>
+          )}
+        </li>
+      </Box>
+      <Typography variant="body2" sx={{ mt: 1.5 }}>
+        No results for that day, or want the newer players' (299er) results? Look under{" "}
+        <strong>Archived Common Game</strong> at{" "}
+        <Link href="https://thecommongame.com/" target="_blank" rel="noopener noreferrer">
+          thecommongame.com
+        </Link>
+        .
+      </Typography>
       {extra}
     </Alert>
-  );
-}
-
-const TcgLink = () => (
-  <Link href="https://thecommongame.com/" target="_blank" rel="noopener noreferrer">
-    thecommongame.com
-  </Link>
-);
-
-/** Saving a web page, on the device it's being read on. */
-function SaveSteps({ platform }: { platform: Platform }) {
-  const steps: ReactNode[] =
-    platform === "ios"
-      ? [
-          <SafariShareStep />,
-          <>
-            Tap <strong>Options</strong>, <strong>Web Archive</strong>, <strong>Done</strong>.
-          </>,
-          <>
-            Tap <strong>Save to Files</strong>, then <strong>Save</strong>.
-          </>,
-          <>Come back here.</>,
-        ]
-      : platform === "android"
-        ? [
-            <>
-              Tap <strong>⋮</strong> at the top right.
-            </>,
-            <>
-              Tap the download button (<strong>↓</strong>) at the top of the menu.
-            </>,
-            <>Come back here.</>,
-          ]
-        : [
-            <>
-              Press <strong>Ctrl+S</strong> (<strong>Cmd+S</strong> on a Mac).
-            </>,
-            <>
-              Choose <strong>Webpage, HTML only</strong> and save.
-            </>,
-            <>Come back here.</>,
-          ];
-  return (
-    <Box component="ol" sx={{ m: 0, pl: 2.5, display: "grid", gap: 0.5 }}>
-      {steps.map((step, i) => (
-        <li key={i}>{step}</li>
-      ))}
-    </Box>
   );
 }
