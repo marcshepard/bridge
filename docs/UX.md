@@ -32,6 +32,9 @@ Put it where the question comes up, in the smallest place that works:
    tapped, so the list fits a phone's screen. Most people only join a game, so what only its
    owner needs goes in the owner's topic, never mixed into the players' topics.
 
+Help is always a "?", never a button beside the thing it explains: a button promises to do something.
+In steps, put each control inside the step that says what it's for, and end with what to do next.
+
 One "?" for one thing: don't put two on a screen that open the same help.
 
 ## Height on a phone
@@ -50,6 +53,29 @@ One "?" for one thing: don't put two on a screen that open the same help.
 - The same thing has the same name on every screen, in the help and in the menu.
 - Dialogs open as `SheetDialog`: title and ✕ at the top, actions at the bottom, dismiss (grey text)
   to the left of the main action (filled).
+
+## Read it cold
+
+The checks below measure a screen; they can't tell whether it makes sense. So before releasing, look at
+each changed screen's screenshot as if you had no idea how it was built, and go through it control by
+control. Using only the words on the screen, answer:
+
+1. **What is this for?** Why would I want it, and why is it here?
+2. **What happens when I use it?** Would its label alone tell me? "Open the results page" doesn't say
+   whose or why; "Open the Dec 22 results" does.
+3. **What do I do next?** Every set of steps ends with the person having what they came for, not with
+   "come back here".
+4. **Is it the kind of control people expect here**, and the kind the rest of the app uses for this?
+5. **Does it say where I do this?** In a step that leaves the app, "There, press Ctrl+S".
+
+If any answer comes from knowing the design, the screen is wrong: change the screen, not the
+explanation. Do it for the state a newcomer sees first, and after each tap.
+
+**Instructions about something that isn't ours** (a browser, a phone, another site) are facts to check,
+not to remember. Go through each device we support: iPhone and iPad (Safari), Android (Chrome), Windows
+(Chrome, Edge), Mac (Safari, Chrome). Find their documentation or a real example for each, show each
+person only their own steps, and prefer making the app accept anything over asking people to pick the
+right option. Tell Marc plainly what couldn't be checked.
 
 ## Before releasing a change
 

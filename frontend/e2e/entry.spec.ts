@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { COMMON_GAME_PAGE } from "./commonGamePage";
 import { SAMPLE, newPlayer } from "./table";
 import { checkScreen } from "./ux";
 
@@ -25,16 +26,27 @@ test("home, its dialogs and the menu", async ({ page, browser }) => {
   await p.getByRole("button", { name: "Close", exact: true }).click();
   await p.getByRole("button", { name: "Start a game" }).click();
   await checkScreen(p, "07-start");
-  await p.getByRole("button", { name: "Where do I get one?" }).click();
+  await p.getByRole("button", { name: "How to get a game file" }).click();
   await checkScreen(p, "08-start-file-help");
   // Never the real site from a test: a stand-in answers.
-  await p.context().route("https://thecommongame.com/**", (r) => r.fulfill({ contentType: "text/html", body: "Results" }));
+  await p.context().route("https://thecommongame.com/**", (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: COMMON_GAME_PAGE }));
   await p.getByLabel("Day of the game").fill("2026-10-16");
-  const opened = p.waitForEvent("popup");
-  await p.getByRole("link", { name: "Open the results page" }).click();
-  expect((await opened).url()).toBe("https://thecommongame.com/Results/20261016Rank.html");
-  await (await opened).close();
-  await checkScreen(p, "08-start-file-back");
+  const popup = p.waitForEvent("popup");
+  await p.getByRole("link", { name: "Open the Oct 16 results" }).click();
+  const results = await popup;
+  expect(results.url()).toBe("https://thecommongame.com/Results/20261016Rank.html");
+  // Save it as each kind of page this browser makes, and import it.
+  await results.waitForLoadState();
+  const { data } = await (await p.context().newCDPSession(results)).send("Page.captureSnapshot", { format: "mhtml" });
+  const saved = { "page.mhtml": data, "page.html": await results.content() };
+  await results.close();
+  for (const [name, text] of Object.entries(saved)) {
+    await p.locator('input[type="file"]').setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
+    await expect(p.getByText("The Common Game 10/16/26")).toBeVisible();
+    await expect(p.getByText(/72 tables\/board/)).toBeVisible();
+    await p.getByRole("button", { name: "Close", exact: true }).click();
+    await p.getByRole("button", { name: "Start a game" }).click();
+  }
   await p.locator('input[type="file"]').setInputFiles(SAMPLE);
   await expect(p.getByLabel("Start at board")).toBeVisible();
   await checkScreen(p, "09-start-loaded");

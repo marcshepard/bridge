@@ -62,7 +62,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
         <Text>If you start the game, you're its owner.</Text>
         <List steps>
           <li>
-            Tap <strong>Start a game</strong>. Import the boards (<strong>Where do I get one?</strong> shows how) and choose
+            Tap <strong>Start a game</strong>. Import the boards (the <strong>?</strong> there shows how) and choose
             real cards or online.
           </li>
           <li>Share the join code with the others.</li>
