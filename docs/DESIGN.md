@@ -954,6 +954,10 @@ Context carried over from earlier sessions, so a new session starts with it:
     around it; Marc saves pages himself and imports them. He emailed TCG (via
     sara@thecommongame.com) asking for archived-set downloads with their blessing (archived sets
     only, never live games); no reply recorded yet.
+  - **Importing a Common Game is a P1 scenario** (Marc, 24 December 2026): it's how most games start, on
+    a phone too. Their bot protection is strong and turns away any automated visitor, so no check of
+    ours can reach the real pages: the play-throughs use a stand-in. After changing anything on this
+    path (the link, the saving steps, the importer), ask Marc to try it once on a phone.
   - A day's results page is at `https://thecommongame.com/Results/YYYYMMDDRank.html` (seen for 2023 and
     2024 dates in a web search; an automated check of 2026 dates was refused by the bot protection, so
     not confirmed). The 299er page's address isn't known, so the app sends people to the
