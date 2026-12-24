@@ -74,8 +74,7 @@ function TcgSteps({ extra }: { extra?: ReactNode }) {
   return (
     <Alert severity="info" icon={false} sx={{ "& .MuiAlert-message": { flex: 1, minWidth: 0 } }}>
       <Typography variant="body2" sx={{ mb: 1 }}>
-        In <strong>The Common Game</strong>, bridge clubs across North America play the same boards on the same day. To
-        replay one:
+        In <strong>The Common Game</strong>, clubs across North America play the same boards. To replay one:
       </Typography>
       <Box component="ol" sx={{ m: 0, pl: 2.5, display: "grid", gap: 1.5 }}>
         <li>
@@ -147,8 +146,7 @@ function TcgSteps({ extra }: { extra?: ReactNode }) {
         </li>
       </Box>
       <Typography variant="body2" sx={{ mt: 1.5 }}>
-        No results for that day, or want the newer players' (299er) results? Look under{" "}
-        <strong>Archived Common Game</strong> at{" "}
+        No results, or want the newer players' (299er) ones? Try <strong>Archived Common Game</strong> at{" "}
         <Link href="https://thecommongame.com/" target="_blank" rel="noopener noreferrer">
           thecommongame.com
         </Link>
